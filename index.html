@@ -1,0 +1,3391 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Joya Women - Üye Yönetim Paneli</title>
+  <link rel="icon" type="image/png" href="logo.png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/dark.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    // Portfolyo demo modu: true iken uygulama canli backend olmadan,
+    // ornek verilerle calisir ve giris dogrulamasi atlanir.
+    window.JOYA_DEMO_MODE = true;
+  </script>
+  <script>
+    (async function authGuard() {
+      document.documentElement.style.visibility = "hidden";
+      if (window.JOYA_DEMO_MODE === true) {
+        document.documentElement.style.visibility = "visible";
+        return;
+      }
+      const SUPABASE_URL = "";
+      const SUPABASE_KEY = "";
+      const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      try {
+        const { data } = await supabaseClient.auth.getSession();
+        if (!data?.session) {
+          window.location.replace("login.html");
+          return;
+        }
+        document.documentElement.style.visibility = "visible";
+      } catch (_error) {
+        window.location.replace("login.html");
+      }
+    })();
+  </script>
+  <style>
+    :root {
+      --bg: #0b0e16;
+      --bg-soft: #121826;
+      --panel: #171e2f;
+      --panel-2: #1c2438;
+      --line: #2a3550;
+      --text: #e9eefc;
+      --muted: #9ba6c4;
+      --primary: #a855f7;
+      --primary-soft: rgba(168, 85, 247, 0.18);
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --shadow: 0 18px 30px rgba(0, 0, 0, 0.35);
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Inter", "Segoe UI", Roboto, Arial, sans-serif;
+      background:
+        radial-gradient(1200px 800px at -5% -10%, rgba(168, 85, 247, 0.18), transparent 40%),
+        radial-gradient(900px 700px at 105% 0%, rgba(59, 130, 246, 0.16), transparent 38%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 270px 1fr;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      background: rgba(18, 24, 38, 0.92);
+      border-right: 1px solid var(--line);
+      padding: 24px 18px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      backdrop-filter: blur(8px);
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 10px;
+      margin-bottom: 32px;
+      padding: 10px 8px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.2), rgba(59, 130, 246, 0.16));
+    }
+
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      background: transparent;
+    }
+
+    .logo-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 16px;
+      letter-spacing: 0.2px;
+    }
+
+    .brand p {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .menu {
+      display: grid;
+      gap: 8px;
+    }
+
+    .logout-btn {
+      margin-top: auto;
+      width: 100%;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #ffd4d4;
+      font-size: 14px;
+      font-weight: 600;
+      border-radius: 12px;
+      padding: 12px;
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+
+    .logout-btn:hover {
+      background: rgba(239, 68, 68, 0.22);
+      border-color: rgba(239, 68, 68, 0.55);
+      color: #fff;
+      transform: translateY(-1px);
+    }
+
+    .menu-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 12px;
+      border-radius: 12px;
+      color: #d7def4;
+      text-decoration: none;
+      border: 1px solid transparent;
+      transition: 0.2s ease;
+      font-size: 14px;
+    }
+
+    .menu-item:hover,
+    .menu-item.active {
+      border-color: var(--line);
+      background: rgba(168, 85, 247, 0.12);
+      color: #fff;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: 0.8;
+    }
+
+    .menu-icon {
+      width: 16px;
+      height: 16px;
+      object-fit: contain;
+      opacity: 0.92;
+      flex-shrink: 0;
+    }
+
+    main {
+      padding: 26px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      align-items: center;
+      margin-bottom: 22px;
+    }
+
+    .title h2 {
+      margin: 0;
+      font-size: 26px;
+      letter-spacing: 0.3px;
+    }
+
+    .title p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .search {
+      background: var(--bg-soft);
+      border: 1px solid var(--line);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 12px 14px;
+      min-width: 250px;
+      outline: none;
+    }
+
+    .btn {
+      border: 0;
+      padding: 11px 16px;
+      border-radius: 12px;
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.08);
+    }
+
+    .btn:active {
+      transform: scale(0.95);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #a855f7, #7c3aed);
+      box-shadow: 0 10px 24px rgba(124, 58, 237, 0.36);
+    }
+    
+    .btn-secondary {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      color: var(--text);
+    }
+
+    .btn-ghost {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      color: var(--text);
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(180px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .card {
+      background: linear-gradient(180deg, var(--panel), var(--panel-2));
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .stat-card {
+      width: 100%;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+    }
+
+    .stat-card:hover {
+      border-color: rgba(168, 85, 247, 0.45);
+      transform: translateY(-1px);
+    }
+
+    .stat-card.active {
+      border-color: rgba(168, 85, 247, 0.7);
+      box-shadow: 0 0 0 2px rgba(168, 85, 247, 0.22), var(--shadow);
+    }
+
+    .card .label {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .card .value {
+      margin-top: 10px;
+      font-size: 28px;
+      font-weight: 700;
+      color: #ffffff;
+      text-shadow: 0 0 18px rgba(168, 85, 247, 0.28);
+      letter-spacing: 0.4px;
+    }
+
+    .stat-card.active .value {
+      color: #c084fc;
+      text-shadow: 0 0 22px rgba(168, 85, 247, 0.42);
+    }
+
+    .card .delta {
+      margin-top: 8px;
+      font-size: 12px;
+      color: #a7b3d2;
+    }
+
+    .card .delta.good {
+      color: var(--success);
+    }
+
+    .content {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    .panel {
+      background: linear-gradient(180deg, rgba(23, 30, 47, 0.95), rgba(20, 26, 41, 0.95));
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .panel-head {
+      padding: 16px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .panel-head h3 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .filters {
+      display: flex;
+      gap: 8px;
+    }
+
+    .chip {
+      border: 1px solid var(--line);
+      background: var(--bg-soft);
+      color: var(--muted);
+      padding: 8px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .chip:hover {
+      filter: brightness(1.08);
+    }
+
+    .chip:active {
+      transform: scale(0.95);
+    }
+
+    .chip.active {
+      color: #fff;
+      background: var(--primary-soft);
+      border-color: rgba(168, 85, 247, 0.5);
+    }
+
+    .chip-danger {
+      color: #ff9a9a;
+      border-color: rgba(239, 68, 68, 0.45);
+      background: rgba(239, 68, 68, 0.12);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .table-container {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .table-container table {
+      min-width: 700px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 14px 18px;
+      border-bottom: 1px solid rgba(60, 73, 101, 0.45);
+      font-size: 14px;
+    }
+
+    th {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    th.sortable {
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .sort-arrow {
+      margin-left: 6px;
+      font-size: 11px;
+      color: #c7d2fe;
+    }
+
+    .member {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .sub {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 3px;
+    }
+
+    .member strong {
+      white-space: nowrap;
+      display: inline-block;
+    }
+
+    .badge {
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      display: inline-block;
+      white-space: nowrap;
+    }
+
+    .active-status {
+      background: rgba(34, 197, 94, 0.15);
+      color: #57e18a;
+    }
+
+    .expired-status {
+      background: rgba(239, 68, 68, 0.15);
+      color: #ff8e8e;
+    }
+
+    .pending-status {
+      background: rgba(245, 158, 11, 0.16);
+      color: #ffd17d;
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 8, 16, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      padding: 16px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .price-modal-overlay {
+      opacity: 0;
+      visibility: hidden;
+      display: flex;
+      pointer-events: none;
+      transition: opacity 0.22s ease, visibility 0.22s ease;
+    }
+
+    .price-modal-overlay.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 460px;
+      max-height: 85vh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, var(--panel), var(--panel-2));
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+
+    .price-modal {
+      transform: translateY(8px) scale(0.98);
+      transition: transform 0.22s ease;
+    }
+
+    .price-modal-overlay.open .price-modal {
+      transform: translateY(0) scale(1);
+    }
+
+    .member-detail-overlay {
+      opacity: 0;
+      visibility: hidden;
+      display: flex;
+      justify-content: flex-end;
+      pointer-events: none;
+      transition: opacity 0.22s ease, visibility 0.22s ease;
+      padding: 0;
+    }
+
+    .member-detail-overlay.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .member-detail-panel {
+      width: min(520px, 100vw);
+      height: 100vh;
+      margin-left: auto;
+      border-radius: 0;
+      border-left: 1px solid var(--line);
+      border-top: 0;
+      border-right: 0;
+      border-bottom: 0;
+      transform: translateX(100%);
+      transition: transform 0.24s ease;
+      overflow-y: auto;
+      padding: 22px;
+    }
+
+    .member-detail-overlay.open .member-detail-panel {
+      transform: translateX(0);
+    }
+
+    .member-detail-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .member-detail-head h3 {
+      margin: 0;
+      font-size: 20px;
+    }
+
+    .member-detail-sub {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .detail-close-btn {
+      border: 1px solid var(--line);
+      background: var(--bg-soft);
+      color: var(--text);
+      border-radius: 10px;
+      width: 34px;
+      height: 34px;
+      cursor: pointer;
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    .member-detail-section {
+      background: rgba(17, 24, 39, 0.58);
+      border: 1px solid rgba(106, 122, 157, 0.28);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .member-detail-section h4 {
+      margin: 0 0 8px;
+      font-size: 14px;
+      color: #ddd6fe;
+    }
+
+    .member-detail-list {
+      display: grid;
+      gap: 6px;
+      color: #d6def1;
+      font-size: 13px;
+      max-height: 250px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding-right: 4px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(168, 85, 247, 0.72) rgba(124, 58, 237, 0.14);
+    }
+
+    .member-detail-payment {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .member-detail-payment th,
+    .member-detail-payment td {
+      font-size: 12px;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(88, 102, 134, 0.35);
+      text-align: left;
+    }
+
+    .member-row {
+      cursor: pointer;
+    }
+
+    .member-row:hover {
+      background: rgba(124, 58, 237, 0.08);
+    }
+
+    .history-timeline {
+      display: grid;
+      gap: 8px;
+    }
+
+    .history-item {
+      border: 1px solid rgba(106, 122, 157, 0.28);
+      border-radius: 10px;
+      background: rgba(15, 21, 37, 0.66);
+      padding: 10px;
+      position: relative;
+    }
+
+    .history-item .title {
+      font-size: 12px;
+      color: #ddd6fe;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+
+    .history-delete-btn {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      background: rgba(239, 68, 68, 0.14);
+      color: #fecaca;
+      font-size: 12px;
+      line-height: 1;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .history-delete-btn:hover {
+      filter: brightness(1.1);
+      box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.2);
+    }
+
+    .history-delete-btn:active {
+      transform: scale(0.95);
+    }
+
+    .member-detail-list::-webkit-scrollbar,
+    .member-detail-panel::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    .member-detail-list::-webkit-scrollbar-track,
+    .member-detail-panel::-webkit-scrollbar-track {
+      background: rgba(124, 58, 237, 0.14);
+      border-radius: 999px;
+    }
+
+    .member-detail-list::-webkit-scrollbar-thumb,
+    .member-detail-panel::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, #a855f7, #7c3aed);
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .member-detail-list::-webkit-scrollbar-thumb:hover,
+    .member-detail-panel::-webkit-scrollbar-thumb:hover {
+      background: linear-gradient(180deg, #c084fc, #8b5cf6);
+    }
+
+    .modal h3 {
+      margin: 0 0 6px;
+      font-size: 20px;
+    }
+
+    .modal p {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    .field {
+      display: grid;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .field input,
+    .field select {
+      width: 100%;
+      background: var(--bg-soft);
+      border: 1px solid var(--line);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 11px 12px;
+      outline: none;
+      font: inherit;
+    }
+
+    .field small {
+      color: #ff9a9a;
+      font-size: 11px;
+      min-height: 14px;
+    }
+
+    .flatpickr-calendar {
+      background: #141a28;
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+    }
+
+    .flatpickr-day.selected,
+    .flatpickr-day.startRange,
+    .flatpickr-day.endRange {
+      background: #7c3aed;
+      border-color: #7c3aed;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .multi-select {
+      position: relative;
+    }
+
+    .multi-select-toggle {
+      width: 100%;
+      text-align: left;
+      background: var(--bg-soft);
+      border: 1px solid var(--line);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 11px 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .multi-select-toggle:hover {
+      filter: brightness(1.08);
+    }
+
+    .multi-select-toggle:active {
+      transform: scale(0.95);
+    }
+
+    .multi-select-menu {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      right: 0;
+      background: #141a28;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+      padding: 10px;
+      max-height: 220px;
+      overflow-x: hidden !important;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(168, 85, 247, 0.7) rgba(124, 58, 237, 0.14);
+      display: none;
+      z-index: 50;
+    }
+
+    .multi-select-menu::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    .multi-select-menu::-webkit-scrollbar-track {
+      background: rgba(124, 58, 237, 0.14);
+      border-radius: 999px;
+    }
+
+    .multi-select-menu::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, #a855f7, #7c3aed);
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .multi-select-menu::-webkit-scrollbar-thumb:hover {
+      background: linear-gradient(180deg, #c084fc, #8b5cf6);
+    }
+
+    .multi-select.open .multi-select-menu {
+      display: block;
+    }
+
+    .multi-option {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      text-align: left;
+      gap: 12px;
+      width: 100%;
+      padding: 6px 2px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .multi-option input[type="checkbox"] {
+      margin: 0;
+      flex: 0 0 auto;
+      width: 20px !important;
+      height: 20px !important;
+      flex-shrink: 0 !important;
+    }
+
+    .multi-option span {
+      flex: 1;
+      min-width: 0;
+      line-height: 1.35;
+    }
+
+    .empty-row {
+      color: var(--muted);
+      text-align: center;
+      padding: 20px;
+    }
+
+    .actions {
+      display: flex;
+      flex-direction: row;
+      gap: 8px;
+      align-items: center;
+      white-space: nowrap;
+    }
+
+    .view {
+      display: block;
+    }
+
+    .view.hidden {
+      display: none;
+    }
+
+    .plan-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(220px, 1fr));
+      gap: 14px;
+      padding: 18px;
+    }
+
+    .plan-card {
+      background: var(--bg-soft);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .plan-card h4 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .plan-card .price {
+      margin-top: 8px;
+      color: #c4b5fd;
+      font-weight: 700;
+    }
+
+    .quick-calc {
+      padding: 18px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .quick-calc-options {
+      display: grid;
+      gap: 8px;
+    }
+
+    .plan-price-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .plan-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .plan-edit-btn {
+      border: 1px solid rgba(168, 85, 247, 0.5);
+      background: rgba(168, 85, 247, 0.14);
+      color: #ddd6fe;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .plan-delete-btn {
+      border: 1px solid rgba(239, 68, 68, 0.48);
+      background: rgba(239, 68, 68, 0.14);
+      color: #fca5a5;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .plan-edit-btn:hover,
+    .plan-delete-btn:hover,
+    .table-btn:hover,
+    .detail-close-btn:hover {
+      filter: brightness(1.08);
+    }
+
+    .plan-edit-btn:active,
+    .plan-delete-btn:active,
+    .table-btn:active,
+    .detail-close-btn:active {
+      transform: scale(0.95);
+    }
+
+    .top-search.hidden {
+      display: none;
+    }
+
+    .quick-calc-checkbox {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 6px;
+      border: 1.5px solid rgba(168, 85, 247, 0.65);
+      background: #0f1525;
+      display: inline-grid;
+      place-items: center;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      position: relative;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+
+    .quick-calc-checkbox:hover {
+      border-color: #c084fc;
+      box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.2);
+    }
+
+    .quick-calc-checkbox:checked {
+      background: linear-gradient(145deg, #a855f7, #7c3aed);
+      border-color: #c084fc;
+    }
+
+    .quick-calc-checkbox:checked::after {
+      content: "✔";
+      color: #ffffff;
+      font-size: 11px;
+      line-height: 1;
+      transform: translateY(-0.5px);
+    }
+
+    .quick-total {
+      margin-top: 6px;
+      padding: 12px;
+      border: 1px solid rgba(168, 85, 247, 0.45);
+      border-radius: 10px;
+      background: rgba(168, 85, 247, 0.12);
+      font-weight: 600;
+    }
+
+    .table-btn {
+      border: 1px solid var(--line);
+      background: var(--bg-soft);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .table-btn.renew {
+      border-color: rgba(46, 196, 182, 0.55);
+      background: rgba(46, 196, 182, 0.14);
+      color: #8ff6ec;
+    }
+
+    .table-btn.detail-view {
+      border-color: rgba(125, 211, 252, 0.5);
+      background: rgba(56, 189, 248, 0.12);
+      color: #dbeafe;
+    }
+
+    .table-btn.detail-view:hover {
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+    }
+
+    .table-btn.edit {
+      border-color: rgba(129, 140, 248, 0.45);
+      color: #c7d2fe;
+      background: rgba(129, 140, 248, 0.14);
+    }
+
+    .table-btn.delete {
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #ff9a9a;
+      background: rgba(239, 68, 68, 0.12);
+    }
+
+    .messages-panel-body {
+      padding: 12px 14px 16px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .messages-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .message-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border: 1px solid rgba(60, 73, 101, 0.5);
+      background: rgba(15, 23, 42, 0.5);
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .message-member-info {
+      min-width: 0;
+    }
+
+    .message-member-info strong {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .message-day-badge {
+      font-size: 12px;
+      color: #dbeafe;
+      background: rgba(59, 130, 246, 0.2);
+      border: 1px solid rgba(59, 130, 246, 0.45);
+      border-radius: 999px;
+      padding: 6px 10px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .comm-tabs {
+      display: flex;
+      gap: 8px;
+      padding: 14px 16px 0;
+      flex-wrap: wrap;
+    }
+
+    .comm-tab-btn {
+      border: 1px solid var(--line);
+      background: var(--bg-soft);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .comm-tab-btn.active {
+      background: rgba(168, 85, 247, 0.18);
+      border-color: rgba(168, 85, 247, 0.5);
+      color: #fff;
+    }
+
+    .comm-pane {
+      padding: 14px 16px 16px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .comm-pane.is-hidden {
+      display: none;
+    }
+
+    .template-grid {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .template-field {
+      display: grid;
+      gap: 8px;
+    }
+
+    .template-field label {
+      font-size: 13px;
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+
+    .template-field textarea {
+      min-height: 110px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--bg-soft);
+      color: var(--text);
+      padding: 10px;
+      resize: vertical;
+      font-family: inherit;
+    }
+
+    .comm-subfilters {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .comm-filter-btn {
+      border: 1px solid var(--line);
+      background: var(--bg-soft);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .comm-filter-btn.active {
+      background: rgba(59, 130, 246, 0.18);
+      border-color: rgba(59, 130, 246, 0.48);
+      color: #e0ecff;
+    }
+
+    .wa-send-btn {
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      background: rgba(34, 197, 94, 0.16);
+      color: #86efac;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .wa-send-btn svg {
+      width: 14px;
+      height: 14px;
+      fill: currentColor;
+      display: block;
+    }
+
+    .hint {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .broadcast-tools {
+      display: flex;
+      gap: 15px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .broadcast-tools .search {
+      flex: 1;
+      min-width: 280px;
+      background: rgba(18, 24, 38, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+      border-radius: 8px;
+      padding: 10px 15px;
+      outline: none;
+    }
+
+    .broadcast-filter-select {
+      width: 200px;
+      min-width: 150px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      background: rgba(18, 24, 38, 0.78);
+      color: #ffffff;
+      padding: 10px 15px;
+      outline: none;
+    }
+
+    .broadcast-tools .search:focus,
+    .broadcast-filter-select:focus {
+      border-color: rgba(168, 85, 247, 0.6);
+      box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.2);
+      outline: none;
+    }
+
+    @media (max-width: 1180px) {
+      .cards {
+        grid-template-columns: repeat(2, minmax(180px, 1fr));
+      }
+
+      .content {
+        grid-template-columns: 1fr;
+      }
+
+      .plan-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .template-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .broadcast-tools {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .broadcast-filter-select,
+      .broadcast-tools .search {
+        width: 100%;
+        min-width: 100%;
+      }
+    }
+
+    @media (max-width: 860px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        height: auto;
+        position: static;
+      }
+
+      .topbar { 
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .top-actions {
+        justify-content: flex-start;
+        flex-wrap: wrap;
+      }
+
+      .search {
+        width: 100%;
+      }
+
+      .member-detail-overlay {
+        justify-content: center;
+        align-items: center;
+        padding: 12px;
+      }
+
+      .member-detail-panel {
+        width: 100%;
+        max-width: 560px;
+        height: auto;
+        max-height: 85vh;
+        margin: 0;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+      }
+      
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">
+          <img class="logo-img" src="logo.png" alt="Joya Women logo">
+        </div>
+        <div>
+          <h1>Joya Women</h1>
+          <p>Spor Salonu Yönetimi</p>
+        </div>
+      </div>
+
+      <nav class="menu">
+        <a class="menu-item active" href="#" data-view="dashboard"><span class="dot"></span>Gösterge Paneli</a>
+        <a class="menu-item" href="#" data-view="members"><span class="dot"></span>Üyeler</a>
+        <a class="menu-item" href="#" data-view="plans"><span class="dot"></span>Üyelik Planları</a>
+        <a class="menu-item" href="#" data-view="iletisim"><span class="dot"></span>İletişim Merkezi</a>
+        <a class="menu-item" href="#"><span class="dot"></span>Ders Programı</a>
+        <a class="menu-item" href="#"><span class="dot"></span>Ödeme Takibi</a>
+        <a class="menu-item" href="#"><span class="dot"></span>Raporlar</a>
+      </nav>
+      <button id="logoutButton" class="logout-btn" type="button">Çıkış Yap</button>
+    </aside>
+
+    <main>
+      <section class="topbar">
+        <div class="title">
+          <h2>Üye Yönetim Paneli</h2>
+          <p>Üyelerinizin durumunu tek ekranda takip edin, ödeme ve yenileme süreçlerini yönetin.</p>
+        </div>
+        <div class="top-actions">
+          <div id="topSearchWrap" class="top-search">
+            <input id="searchMemberInput" class="search" type="search" placeholder="Üye ara...">
+          </div>
+          <button id="exportMembersButton" class="btn btn-ghost" type="button">Dışa Aktar</button>
+          <button id="openMemberModal" class="btn btn-primary">+ Yeni Üye</button>
+        </div>
+      </section>
+
+      <section id="dashboardView" class="view">
+        <section class="cards">
+          <button type="button" class="card stat-card active" data-filter="all">
+            <div class="label">Toplam Üye</div>
+            <div id="statTotalMembers" class="value">0</div>
+          </button>
+          <button type="button" class="card stat-card" data-filter="active">
+            <div class="label">Aktif Üyelik</div>
+            <div id="statActiveMembers" class="value">0</div>
+          </button>
+          <button type="button" class="card stat-card" data-filter="expired">
+            <div class="label">Süresi Dolan</div>
+            <div id="statExpiredMembers" class="value">0</div>
+          </button>
+          <button type="button" class="card stat-card" data-filter="pending">
+            <div class="label">Yenileme Bekleyen</div>
+            <div id="statPendingMembers" class="value">0</div>
+          </button>
+        </section>
+
+        <section class="content">
+          <div class="panel">
+            <header class="panel-head">
+              <h3>Üye Listesi</h3>
+              <div class="filters">
+                <button class="chip active" data-filter="all">Tüm Üyeler</button>
+                <button class="chip" data-filter="active">Aktif</button>
+                <button class="chip" data-filter="pending">Yenileme Bekleyen</button>
+                <button class="chip chip-danger" data-filter="expired">Süresi Doldu</button>
+              </div>
+            </header>
+            <div class="table-container">
+              <table>
+                <thead>
+                  <tr>
+                    <th class="sortable" data-sort-key="fullName">Üye</th>
+                    <th class="sortable" data-sort-key="plan">Plan</th>
+                    <th class="sortable" data-sort-key="startDate">Başlangıç</th>
+                    <th class="sortable" data-sort-key="endDate">Bitiş</th>
+                    <th class="sortable" data-sort-key="status">Durum</th>
+                    <th>İşlemler</th>
+                  </tr>
+                </thead>
+                <tbody id="memberTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="panel">
+            <header class="panel-head">
+              <h3>Günün Mesajları</h3>
+            </header>
+            <div class="messages-panel-body">
+              <div id="dailyMessagesList" class="messages-list">
+                <div class="empty-row">Bugün için mesaj bulunmuyor.</div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <section id="membersView" class="view hidden">
+        <section class="content">
+          <div class="panel">
+            <header class="panel-head">
+              <h3>Üye Yönetim Sayfası</h3>
+              <div class="filters">
+                <button class="chip active" data-filter="all">Tüm Üyeler</button>
+                <button class="chip" data-filter="active">Aktif</button>
+                <button class="chip chip-danger" data-filter="expired">Süresi Dolan</button>
+                <button class="chip" data-filter="pending">Yenileme Bekleyen</button>
+              </div>
+            </header>
+            <div class="table-container">
+              <table>
+                <thead>
+                  <tr>
+                    <th class="sortable" data-sort-key="fullName">Üye</th>
+                    <th class="sortable" data-sort-key="phone">Telefon</th>
+                    <th class="sortable" data-sort-key="plan">Paketler</th>
+                    <th class="sortable" data-sort-key="startDate">Başlangıç Tarihi</th>
+                    <th class="sortable" data-sort-key="endDate">Bitiş Tarihi</th>
+                    <th class="sortable" data-sort-key="totalPackagePrice">Toplam Ödeme</th>
+                    <th>Ödeme Yöntemi</th>
+                    <th class="sortable" data-sort-key="status">Durum</th>
+                    <th>İşlemler</th>
+                  </tr>
+                </thead>
+                <tbody id="memberManagementTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <section id="plansView" class="view hidden">
+        <div class="panel">
+          <header class="panel-head">
+            <h3>Plan Yönetimi</h3>
+            <button id="openAddPlanModal" type="button" class="btn btn-primary">+ Yeni Plan Ekle</button>
+          </header>
+          <div id="planCardList" class="plan-grid"></div>
+        </div>
+
+        <div class="panel" style="margin-top: 14px;">
+          <header class="panel-head">
+            <h3>Hızlı Fiyat Hesapla</h3>
+          </header>
+          <div class="quick-calc">
+            <div id="quickCalcOptions" class="quick-calc-options"></div>
+            <div id="quickCalcTotal" class="quick-total">Toplam: 0 TL</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="iletisim-section" class="view hidden">
+        <div class="panel">
+          <header class="panel-head">
+            <h3>İletişim Merkezi</h3>
+          </header>
+          <div class="comm-tabs">
+            <button id="autoMessagesTabBtn" class="comm-tab-btn active" type="button">Otomatik Mesajlar</button>
+            <button id="broadcastTabBtn" class="comm-tab-btn" type="button">Özel Mesaj (Duyuru)</button>
+          </div>
+
+          <section id="autoMessagesPane" class="comm-pane">
+            <div class="template-grid">
+              <div class="template-field">
+                <label for="expiringTemplateInput">Bitecek Olanlar Mesaj Şablonu</label>
+                <textarea id="expiringTemplateInput"></textarea>
+              </div>
+              <div class="template-field">
+                <label for="renewedTemplateInput">Yeni/Yenileyenler Mesaj Şablonu</label>
+                <textarea id="renewedTemplateInput"></textarea>
+              </div>
+            </div>
+            <p class="hint">İpucu: [AdSoyad], [Paket], [KalanGun], [BitisTarihi] etiketlerini kullanabilirsiniz.</p>
+
+            <div class="comm-subfilters">
+              <button id="autoExpiringFilterBtn" class="comm-filter-btn active" type="button">Bitecekler</button>
+              <button id="autoRenewedFilterBtn" class="comm-filter-btn" type="button">Yenileyenler</button>
+            </div>
+
+            <div class="table-container">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Üye</th>
+                    <th>Telefon</th>
+                    <th>Durum</th>
+                    <th>İşlem</th>
+                  </tr>
+                </thead>
+                <tbody id="autoMessageTableBody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section id="broadcastPane" class="comm-pane is-hidden">
+            <div class="template-field">
+              <label for="broadcastTemplateInput">Özel Mesaj Metni</label>
+              <textarea id="broadcastTemplateInput" placeholder="Bayram mesajı, tatil duyurusu veya özel bilgilendirme metninizi yazın."></textarea>
+            </div>
+            <div class="broadcast-tools">
+              <input id="broadcastSearchInput" class="search" type="text" placeholder="Üye ara...">
+              <select id="broadcastStatusFilter" class="broadcast-filter-select">
+                <option value="all">Tüm Üyeler</option>
+                <option value="active">Aktif</option>
+                <option value="pending">Yenileme Bekliyor</option>
+                <option value="expired">Süresi Doldu</option>
+              </select>
+            </div>
+            <div class="table-container">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Üye</th>
+                    <th>Telefon</th>
+                    <th>Durum</th>
+                    <th>İşlem</th>
+                  </tr>
+                </thead>
+                <tbody id="broadcastMessageTableBody"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="memberModal" class="modal-overlay" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="memberModalTitle">
+      <h3 id="memberModalTitle">Yeni Üye Ekle</h3>
+      <p>Üye bilgilerini doldurup kaydedin.</p>
+      <form id="memberForm">
+        <div class="form-grid">
+          <div class="field">
+            <label for="fullName">Ad Soyad</label>
+            <input id="fullName" name="fullName" type="text" required>
+          </div>
+          <div class="field">
+            <label for="phone">Telefon</label>
+            <input id="phone" name="phone" type="tel" maxlength="11" inputmode="numeric" required>
+            <small id="phoneError"></small>
+          </div>
+          <div class="field">
+            <label for="package">Paket</label>
+            <div id="packageMultiSelect" class="multi-select">
+              <button id="packageToggle" type="button" class="multi-select-toggle">Paket seçin</button>
+              <div class="multi-select-menu">
+                <label class="multi-option"><input class="quick-calc-checkbox" type="checkbox" name="packages" value="Fitness Aylık"><span>Fitness Aylık</span></label>
+                <label class="multi-option"><input class="quick-calc-checkbox" type="checkbox" name="packages" value="Fitness PT"><span>Fitness PT</span></label>
+                <label class="multi-option"><input class="quick-calc-checkbox" type="checkbox" name="packages" value="Reformer (10 Seans)"><span>Reformer (10 Seans)</span></label>
+                <label class="multi-option"><input class="quick-calc-checkbox" type="checkbox" name="packages" value="Reformer (12 Seans)"><span>Reformer (12 Seans)</span></label>
+                <label class="multi-option"><input class="quick-calc-checkbox" type="checkbox" name="packages" value="Mat Pilates (12 Seans)"><span>Mat Pilates (12 Seans)</span></label>
+                <label class="multi-option"><input class="quick-calc-checkbox" type="checkbox" name="packages" value="Zumba (12 Seans)"><span>Zumba (12 Seans)</span></label>
+              </div>
+            </div>
+          </div>
+          <div class="field">
+            <label for="paymentMethod">Ödeme Yöntemi</label>
+            <select id="paymentMethod" name="paymentMethod" required>
+              <option value="Nakit">Nakit</option>
+              <option value="Kredi Kartı">Kredi Kartı</option>
+              <option value="Havale/EFT">Havale/EFT</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="paymentAmount">Ödeme Tutarı (TL)</label>
+            <input id="paymentAmount" name="paymentAmount" type="text" inputmode="numeric" autocomplete="off" placeholder="Paket secimine gore otomatik hesaplanir" readonly required>
+          </div>
+          <div class="field">
+            <label for="startDate">Başlangıç Tarihi</label>
+            <input id="startDate" name="startDate" type="text" placeholder="Tarih seçin" required>
+          </div>
+          <div class="field">
+            <label for="endDate">Bitiş Tarihi</label>
+            <input id="endDate" name="endDate" type="text" placeholder="Tarih seçin" required>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button id="closeMemberModal" type="button" class="btn btn-secondary">Vazgeç</button>
+          <button type="submit" class="btn btn-primary">Kaydet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="priceEditModal" class="modal-overlay price-modal-overlay" aria-hidden="true">
+    <div class="modal price-modal" role="dialog" aria-modal="true" aria-labelledby="priceEditModalTitle">
+      <h3 id="priceEditModalTitle">Paket İçin Yeni Fiyat (TL)</h3>
+      <p>Yeni fiyatı girip kaydedin.</p>
+      <form id="priceEditForm">
+        <div class="form-grid">
+          <div class="field">
+            <label for="priceEditInput">Yeni Fiyat (TL)</label>
+            <input id="priceEditInput" name="priceEditInput" type="text" inputmode="numeric" autocomplete="off" required>
+            <small id="priceEditError"></small>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button id="closePriceEditModal" type="button" class="btn btn-secondary">İptal</button>
+          <button type="submit" class="btn btn-primary">Kaydet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="addPlanModal" class="modal-overlay price-modal-overlay" aria-hidden="true">
+    <div class="modal price-modal" role="dialog" aria-modal="true" aria-labelledby="addPlanModalTitle">
+      <h3 id="addPlanModalTitle">Yeni Plan Ekle</h3>
+      <p>Plan adı ve fiyat bilgisini girip kaydedin.</p>
+      <form id="addPlanForm">
+        <div class="form-grid">
+          <div class="field">
+            <label for="addPlanName">Plan Adı</label>
+            <input id="addPlanName" name="addPlanName" type="text" maxlength="80" required>
+            <small id="addPlanNameError"></small>
+          </div>
+          <div class="field">
+            <label for="addPlanPrice">Fiyat (TL)</label>
+            <input id="addPlanPrice" name="addPlanPrice" type="text" inputmode="numeric" autocomplete="off" required>
+            <small id="addPlanPriceError"></small>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button id="closeAddPlanModal" type="button" class="btn btn-secondary">İptal</button>
+          <button type="submit" class="btn btn-primary">Kaydet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="memberDetailOverlay" class="modal-overlay member-detail-overlay" aria-hidden="true">
+    <aside class="modal member-detail-panel" role="dialog" aria-modal="true" aria-labelledby="memberDetailTitle">
+      <div class="member-detail-head">
+        <div>
+          <h3 id="memberDetailTitle">Üye Detayı</h3>
+          <div id="memberDetailSubtitle" class="member-detail-sub">Detay bilgileri</div>
+        </div>
+        <button id="closeMemberDetail" class="detail-close-btn" type="button" aria-label="Kapat">×</button>
+      </div>
+
+      <section class="member-detail-section">
+        <h4>Üyelik Geçmişi</h4>
+        <div id="memberDurationInfo" class="member-detail-list"></div>
+      </section>
+
+      <section class="member-detail-section">
+        <h4>Aldığı Paketler</h4>
+        <div id="memberPackagesInfo" class="member-detail-list"></div>
+      </section>
+
+      <section class="member-detail-section">
+        <h4>Ödeme Geçmişi</h4>
+        <table class="member-detail-payment">
+          <thead>
+            <tr>
+              <th>Tarih</th>
+              <th>Tutar</th>
+              <th>Yöntem</th>
+            </tr>
+          </thead>
+          <tbody id="memberPaymentHistoryBody"></tbody>
+        </table>
+      </section>
+    </aside>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/tr.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs/dist/exceljs.min.js"></script>
+  <script>
+    const PLANS_STORAGE_KEY = "joyaPlans";
+    const SUPABASE_URL = "";
+    const SUPABASE_KEY = "";
+    const MEMBERS_TABLE = "members";
+    const supabaseClient = (SUPABASE_URL && SUPABASE_KEY)
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+      : null;
+    const CREATE_MEMBERS_TABLE_SQL = `
+create table if not exists public.members (
+  id text primary key,
+  ad_soyad text not null,
+  telefon text not null,
+  paketler jsonb not null default '[]'::jsonb,
+  baslangic_tarihi date not null,
+  bitis_tarihi date not null,
+  toplam_odeme numeric not null default 0,
+  odeme_yontemi text not null,
+  membership_history jsonb not null default '[]'::jsonb,
+  durum text not null
+);
+`;
+    const ALTER_MEMBERS_TABLE_SQL = "alter table public.members add column if not exists membership_history jsonb not null default '[]'::jsonb;";
+    const memberModal = document.getElementById("memberModal");
+    const priceEditModal = document.getElementById("priceEditModal");
+    const addPlanModal = document.getElementById("addPlanModal");
+    const memberDetailOverlay = document.getElementById("memberDetailOverlay");
+    const openMemberModalBtn = document.getElementById("openMemberModal");
+    const openAddPlanModalBtn = document.getElementById("openAddPlanModal");
+    const closeMemberModalBtn = document.getElementById("closeMemberModal");
+    const closePriceEditModalBtn = document.getElementById("closePriceEditModal");
+    const closeAddPlanModalBtn = document.getElementById("closeAddPlanModal");
+    const closeMemberDetailBtn = document.getElementById("closeMemberDetail");
+    const memberForm = document.getElementById("memberForm");
+    const priceEditForm = document.getElementById("priceEditForm");
+    const addPlanForm = document.getElementById("addPlanForm");
+    const memberTableBody = document.getElementById("memberTableBody");
+    const memberManagementTableBody = document.getElementById("memberManagementTableBody");
+    const statTotalMembers = document.getElementById("statTotalMembers");
+    const statActiveMembers = document.getElementById("statActiveMembers");
+    const statExpiredMembers = document.getElementById("statExpiredMembers");
+    const statPendingMembers = document.getElementById("statPendingMembers");
+    const statCards = Array.from(document.querySelectorAll(".stat-card[data-filter]"));
+    const phoneInput = document.getElementById("phone");
+    const phoneError = document.getElementById("phoneError");
+    const topSearchWrap = document.getElementById("topSearchWrap");
+    const searchMemberInput = document.getElementById("searchMemberInput");
+    const priceEditInput = document.getElementById("priceEditInput");
+    const priceEditError = document.getElementById("priceEditError");
+    const addPlanNameInput = document.getElementById("addPlanName");
+    const addPlanPriceInput = document.getElementById("addPlanPrice");
+    const addPlanNameError = document.getElementById("addPlanNameError");
+    const addPlanPriceError = document.getElementById("addPlanPriceError");
+    const paymentAmountInput = document.getElementById("paymentAmount");
+    const packageMultiSelect = document.getElementById("packageMultiSelect");
+    const packageMultiSelectMenu = packageMultiSelect.querySelector(".multi-select-menu");
+    const packageToggle = document.getElementById("packageToggle");
+    const menuViewButtons = Array.from(document.querySelectorAll(".menu-item[data-view]"));
+    const exportMembersButton = document.getElementById("exportMembersButton");
+    const logoutButton = document.getElementById("logoutButton");
+    const dashboardView = document.getElementById("dashboardView");
+    const membersView = document.getElementById("membersView");
+    const plansView = document.getElementById("plansView");
+    const iletisimSection = document.getElementById("iletisim-section");
+    const planCardList = document.getElementById("planCardList");
+    const quickCalcOptions = document.getElementById("quickCalcOptions");
+    const quickCalcTotal = document.getElementById("quickCalcTotal");
+    const dailyMessagesList = document.getElementById("dailyMessagesList");
+    const autoMessagesTabBtn = document.getElementById("autoMessagesTabBtn");
+    const broadcastTabBtn = document.getElementById("broadcastTabBtn");
+    const autoMessagesPane = document.getElementById("autoMessagesPane");
+    const broadcastPane = document.getElementById("broadcastPane");
+    const expiringTemplateInput = document.getElementById("expiringTemplateInput");
+    const renewedTemplateInput = document.getElementById("renewedTemplateInput");
+    const broadcastTemplateInput = document.getElementById("broadcastTemplateInput");
+    const broadcastSearchInput = document.getElementById("broadcastSearchInput");
+    const broadcastStatusFilter = document.getElementById("broadcastStatusFilter");
+    const autoExpiringFilterBtn = document.getElementById("autoExpiringFilterBtn");
+    const autoRenewedFilterBtn = document.getElementById("autoRenewedFilterBtn");
+    const autoMessageTableBody = document.getElementById("autoMessageTableBody");
+    const broadcastMessageTableBody = document.getElementById("broadcastMessageTableBody");
+    const filterButtons = Array.from(document.querySelectorAll(".chip[data-filter]"));
+    const sortableHeaders = Array.from(document.querySelectorAll("th.sortable"));
+    const startDateInput = document.getElementById("startDate");
+    const endDateInput = document.getElementById("endDate");
+    const memberDetailTitle = document.getElementById("memberDetailTitle");
+    const memberDetailSubtitle = document.getElementById("memberDetailSubtitle");
+    const memberDurationInfo = document.getElementById("memberDurationInfo");
+    const memberPackagesInfo = document.getElementById("memberPackagesInfo");
+    const memberPaymentHistoryBody = document.getElementById("memberPaymentHistoryBody");
+    const defaultPlans = [
+      { name: "Fitness Aylık", price: 1800 },
+      { name: "Fitness PT", price: 3000 },
+      { name: "Reformer (10 Seans)", price: 3000 },
+      { name: "Reformer (12 Seans)", price: 3500 },
+      { name: "Mat Pilates (12 Seans)", price: 2000 },
+      { name: "Zumba (12 Seans)", price: 2000 }
+    ];
+    let plans = loadPlans();
+    let activeFilter = "all";
+    let searchTerm = "";
+    let editingMemberId = null;
+    let editingPlanName = null;
+    let sortState = { key: "fullName", direction: "asc" };
+    let activeView = "dashboard";
+    let membersCache = [];
+    let isSchemaHintShown = false;
+    let isRenewMode = false;
+    let currentDetailMemberId = null;
+    let communicationTab = "automatic";
+    let automaticMessageFilter = "expiring";
+    let broadcastSearchTerm = "";
+    let broadcastStatusKey = "all";
+    const defaultExpiringTemplate = "Merhaba [AdSoyad], Joya Women üyeliğiniz [KalanGun] gün sonra sona eriyor. Yenileme için sizi salonumuza bekleriz.";
+    const defaultRenewedTemplate = "Merhaba [AdSoyad], Joya Women'a hoş geldiniz! Yeni üyelik döneminiz hayırlı olsun. Bitiş tarihiniz: [BitisTarihi].";
+    const COMMUNICATION_TEMPLATE_STORAGE_KEY = "joya_communication_templates_v1";
+
+    function loadCommunicationTemplatesFromStorage() {
+      try {
+        const raw = localStorage.getItem(COMMUNICATION_TEMPLATE_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (!parsed || typeof parsed !== "object") return null;
+        return {
+          expiring: String(parsed.expiring ?? "").trim(),
+          renewed: String(parsed.renewed ?? "").trim()
+        };
+      } catch (_error) {
+        return null;
+      }
+    }
+
+    function saveCommunicationTemplatesToStorage() {
+      try {
+        const payload = {
+          expiring: String(expiringTemplateInput?.value || ""),
+          renewed: String(renewedTemplateInput?.value || "")
+        };
+        localStorage.setItem(COMMUNICATION_TEMPLATE_STORAGE_KEY, JSON.stringify(payload));
+      } catch (_error) {
+        // localStorage erişim hatalarında sessizce devam et
+      }
+    }
+
+    function hydrateCommunicationTemplates() {
+      const saved = loadCommunicationTemplatesFromStorage();
+      if (expiringTemplateInput) {
+        expiringTemplateInput.value = saved?.expiring || defaultExpiringTemplate;
+      }
+      if (renewedTemplateInput) {
+        renewedTemplateInput.value = saved?.renewed || defaultRenewedTemplate;
+      }
+    }
+
+    hydrateCommunicationTemplates();
+
+    function mapRowToMember(row) {
+      const packages = Array.isArray(row.paketler)
+        ? row.paketler
+        : typeof row.paketler === "string" && row.paketler
+          ? row.paketler.split(",").map((value) => value.trim()).filter(Boolean)
+          : [];
+      return {
+        id: String(row.id || ""),
+        fullName: String(row.ad_soyad || "").trim(),
+        phone: String(row.telefon || "").trim(),
+        packages,
+        totalPackagePrice: Number(row.toplam_odeme || 0),
+        paymentMethod: String(row.odeme_yontemi || "").trim(),
+        startDate: String(row.baslangic_tarihi || "").trim(),
+        endDate: String(row.bitis_tarihi || "").trim(),
+        membershipHistory: Array.isArray(row.membership_history) ? row.membership_history : []
+      };
+    }
+
+    function mapMemberToRow(member) {
+      return {
+        id: member.id,
+        ad_soyad: member.fullName,
+        telefon: member.phone,
+        paketler: Array.isArray(member.packages) ? member.packages : [],
+        baslangic_tarihi: member.startDate,
+        bitis_tarihi: member.endDate,
+        toplam_odeme: Number(member.totalPackagePrice || 0),
+        odeme_yontemi: member.paymentMethod,
+        membership_history: Array.isArray(member.membershipHistory) ? member.membershipHistory : [],
+        durum: getStatus(member.endDate).text
+      };
+    }
+
+    function loadMembers() {
+      return membersCache;
+    }
+
+    function saveMembers(members) {
+      membersCache = Array.isArray(members) ? members : [];
+    }
+
+    const DEMO_MODE = window.JOYA_DEMO_MODE === true;
+    const DEMO_STORAGE_KEY = "joyaDemoMembers";
+
+    function buildDemoMembers() {
+      const priceMap = {
+        "Fitness Aylık": 1800,
+        "Fitness PT": 3000,
+        "Reformer (10 Seans)": 3000,
+        "Reformer (12 Seans)": 3500,
+        "Mat Pilates (12 Seans)": 2000,
+        "Zumba (12 Seans)": 2000
+      };
+      const total = (packages) => packages.reduce((sum, name) => sum + (priceMap[name] || 0), 0);
+      const base = new Date();
+      const iso = (dayOffset) => {
+        const date = new Date(base.getFullYear(), base.getMonth(), base.getDate() + dayOffset);
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const day = String(date.getDate()).padStart(2, "0");
+        return `${year}-${month}-${day}`;
+      };
+      const make = (id, fullName, phone, packages, paymentMethod, startOffset, endOffset, history = []) => ({
+        id,
+        fullName,
+        phone,
+        packages,
+        totalPackagePrice: total(packages),
+        paymentMethod,
+        startDate: iso(startOffset),
+        endDate: iso(endOffset),
+        membershipHistory: history
+      });
+      return [
+        make("JM-1001", "Elif Yıldız", "05321047382", ["Reformer (12 Seans)"], "Kredi Kartı", -22, 38),
+        make("JM-1002", "Zeynep Kaya", "05439916204", ["Fitness Aylık", "Zumba (12 Seans)"], "Nakit", -12, 18),
+        make("JM-1003", "Merve Demir", "05057723845", ["Mat Pilates (12 Seans)"], "Havale/EFT", -56, 4),
+        make("JM-1004", "Ayşe Şahin", "05328840176", ["Fitness PT"], "Kredi Kartı", -74, -14),
+        make("JM-1005", "Fatma Çelik", "05366201938", ["Reformer (10 Seans)"], "Nakit", -6, 54),
+        make("JM-1006", "Hülya Aydın", "05421158093", ["Zumba (12 Seans)"], "Nakit", -58, 6),
+        make(
+          "JM-1007",
+          "Selin Arslan",
+          "05078842310",
+          ["Fitness Aylık"],
+          "Kredi Kartı",
+          -15,
+          15,
+          [
+            {
+              type: "Eski Uyelik",
+              startDate: iso(-105),
+              endDate: iso(-75),
+              packages: ["Fitness Aylık"],
+              paymentAmount: 1800,
+              paymentMethod: "Nakit",
+              paymentDate: iso(-105),
+              archivedAt: iso(-15)
+            }
+          ]
+        ),
+        make("JM-1008", "Büşra Doğan", "05354471629", ["Mat Pilates (12 Seans)", "Zumba (12 Seans)"], "Havale/EFT", -92, -26),
+        make("JM-1009", "Esra Koç", "05323360714", ["Reformer (12 Seans)", "Fitness PT"], "Kredi Kartı", -9, 51),
+        make("JM-1010", "Derya Öztürk", "05448817520", ["Fitness Aylık"], "Nakit", -3, 27),
+        make("JM-1011", "Gamze Yılmaz", "05069930148", ["Zumba (12 Seans)"], "Havale/EFT", -80, -5),
+        make(
+          "JM-1012",
+          "Ceren Aksoy",
+          "05335572904",
+          ["Reformer (10 Seans)"],
+          "Kredi Kartı",
+          -26,
+          34,
+          [
+            {
+              type: "Eski Uyelik",
+              startDate: iso(-150),
+              endDate: iso(-90),
+              packages: ["Reformer (10 Seans)"],
+              paymentAmount: 3000,
+              paymentMethod: "Kredi Kartı",
+              paymentDate: iso(-150),
+              archivedAt: iso(-90)
+            },
+            {
+              type: "Eski Uyelik",
+              startDate: iso(-88),
+              endDate: iso(-28),
+              packages: ["Reformer (10 Seans)"],
+              paymentAmount: 3000,
+              paymentMethod: "Nakit",
+              paymentDate: iso(-88),
+              archivedAt: iso(-26)
+            }
+          ]
+        ),
+        make("JM-1013", "Pınar Güneş", "05417726085", ["Fitness PT"], "Nakit", -56, 2),
+        make("JM-1014", "Sıla Erdoğan", "05302218947", ["Mat Pilates (12 Seans)"], "Havale/EFT", -12, 18)
+      ];
+    }
+
+    function getDemoMembers() {
+      const today = new Date().toISOString().slice(0, 10);
+      try {
+        const raw = localStorage.getItem(DEMO_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (parsed && parsed.seededAt === today && Array.isArray(parsed.members)) {
+          return parsed.members;
+        }
+      } catch (_error) {
+        // Bozuk veri durumunda yeniden tohumla.
+      }
+      const seed = buildDemoMembers();
+      saveDemoMembers(seed);
+      return seed;
+    }
+
+    function saveDemoMembers(members) {
+      try {
+        const payload = {
+          seededAt: new Date().toISOString().slice(0, 10),
+          members: Array.isArray(members) ? members : []
+        };
+        localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(payload));
+      } catch (_error) {
+        // localStorage erisilemezse demo verisi yalnizca bellekte kalir.
+      }
+    }
+
+    async function fetchMembersFromDatabase() {
+      if (DEMO_MODE) {
+        return getDemoMembers()
+          .map((member) => mapRowToMember(mapMemberToRow(member)))
+          .sort((a, b) => a.fullName.localeCompare(b.fullName, "tr"));
+      }
+      const { data, error } = await supabaseClient
+        .from(MEMBERS_TABLE)
+        .select("id, ad_soyad, telefon, paketler, baslangic_tarihi, bitis_tarihi, toplam_odeme, odeme_yontemi, membership_history, durum")
+        .order("ad_soyad", { ascending: true });
+      if (error) {
+        throw error;
+      }
+      return Array.isArray(data) ? data.map(mapRowToMember) : [];
+    }
+
+    async function refreshMembersFromDatabase() {
+      try {
+        const members = await fetchMembersFromDatabase();
+        saveMembers(members);
+        renderMembers();
+      } catch (error) {
+        console.error("Supabase members fetch error:", error);
+        memberTableBody.innerHTML = '<tr><td class="empty-row" colspan="6">Veriler getirilemedi.</td></tr>';
+        memberManagementTableBody.innerHTML = '<tr><td class="empty-row" colspan="9">Veriler getirilemedi.</td></tr>';
+        const message = String(error?.message || "");
+        if (!isSchemaHintShown && /relation .*members.* does not exist/i.test(message)) {
+          isSchemaHintShown = true;
+          alert("Supabase'de 'members' tablosu bulunamadı. SQL Editor'de bu komutu calistirin:\n\n" + CREATE_MEMBERS_TABLE_SQL);
+        } else if (!isSchemaHintShown && /membership_history/i.test(message)) {
+          isSchemaHintShown = true;
+          alert("Supabase'de 'membership_history' kolonu eksik. SQL Editor'de bu komutu calistirin:\n\n" + ALTER_MEMBERS_TABLE_SQL);
+        }
+      }
+    }
+
+    async function upsertMemberInDatabase(member) {
+      if (DEMO_MODE) {
+        const members = getDemoMembers();
+        const index = members.findIndex((item) => item.id === member.id);
+        const stored = { ...member };
+        if (index >= 0) {
+          members[index] = stored;
+        } else {
+          members.push(stored);
+        }
+        saveDemoMembers(members);
+        return;
+      }
+      const row = mapMemberToRow(member);
+      const { error } = await supabaseClient.from(MEMBERS_TABLE).upsert(row, { onConflict: "id" });
+      if (error) {
+        throw error;
+      }
+    }
+
+    async function deleteMemberFromDatabase(memberId) {
+      if (DEMO_MODE) {
+        const members = getDemoMembers().filter((item) => item.id !== memberId);
+        saveDemoMembers(members);
+        return;
+      }
+      const { error } = await supabaseClient.from(MEMBERS_TABLE).delete().eq("id", memberId);
+      if (error) {
+        throw error;
+      }
+    }
+
+    function loadPlans() {
+      try {
+        const raw = localStorage.getItem(PLANS_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (!Array.isArray(parsed) || !parsed.length) {
+          localStorage.setItem(PLANS_STORAGE_KEY, JSON.stringify(defaultPlans));
+          return [...defaultPlans];
+        }
+        return parsed
+          .map((plan) => ({
+            name: String(plan?.name || "").trim(),
+            price: Number(plan?.price || 0)
+          }))
+          .filter((plan) => plan.name && Number.isFinite(plan.price) && plan.price > 0);
+      } catch (error) {
+        return [...defaultPlans];
+      }
+    }
+
+    function savePlans() {
+      localStorage.setItem(PLANS_STORAGE_KEY, JSON.stringify(plans));
+    }
+
+    function getPlanPriceMap() {
+      return plans.reduce((acc, plan) => {
+        acc[plan.name] = plan.price;
+        return acc;
+      }, {});
+    }
+
+    function renderPackageOptions() {
+      const selected = getSelectedPackages();
+      packageMultiSelectMenu.innerHTML = plans
+        .map((plan) => `<label class="multi-option"><input class="quick-calc-checkbox" type="checkbox" name="packages" value="${plan.name}"><span>${plan.name}</span></label>`)
+        .join("");
+      setSelectedPackages(selected);
+    }
+
+    function formatDate(dateString) {
+      const date = new Date(dateString);
+      if (Number.isNaN(date.getTime())) {
+        return "-";
+      }
+      return date.toLocaleDateString("tr-TR");
+    }
+
+    function getDaysDifference(dateA, dateB) {
+      const ms = dateA.getTime() - dateB.getTime();
+      return Math.ceil(ms / (1000 * 60 * 60 * 24));
+    }
+
+    function toDateOnly(value) {
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) {
+        return null;
+      }
+      return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    }
+
+    function isSameDay(dateA, dateB) {
+      return dateA.getFullYear() === dateB.getFullYear()
+        && dateA.getMonth() === dateB.getMonth()
+        && dateA.getDate() === dateB.getDate();
+    }
+
+    function normalizePhoneForWhatsApp(phoneValue) {
+      const raw = String(phoneValue || "").replace(/\s+/g, "");
+      const digits = raw.replace(/\D/g, "");
+      if (!digits) return "";
+      if (digits.startsWith("90")) return digits;
+      if (digits.startsWith("0")) return "90" + digits.slice(1);
+      return "90" + digits;
+    }
+
+    function formatMemberName(name) {
+      return String(name || "")
+        .trim()
+        .toLocaleLowerCase("tr-TR")
+        .split(/\s+/)
+        .filter(Boolean)
+        .map((part) => part.charAt(0).toLocaleUpperCase("tr-TR") + part.slice(1))
+        .join(" ");
+    }
+
+    function getDailyMessageEntries(members) {
+      const today = new Date();
+      const current = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+
+      return members.reduce((acc, member) => {
+        const endDate = toDateOnly(member.endDate);
+        if (endDate) {
+          const dayDiff = getDaysDifference(endDate, current);
+          if (dayDiff >= 1 && dayDiff <= 7) {
+            acc.push({
+              member,
+              type: "reminder",
+              daysLeft: dayDiff,
+              reason: `${dayDiff} Günü Kaldı`
+            });
+          }
+        }
+        return acc;
+      }, []);
+    }
+
+    function getRecentRenewedOrStartedMembers(members) {
+      const today = new Date();
+      const current = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      return members.reduce((acc, member) => {
+        const startDate = toDateOnly(member.startDate);
+        const startDiff = startDate ? getDaysDifference(current, startDate) : Infinity;
+        const hasRecentStart = Number.isFinite(startDiff) && startDiff >= 0 && startDiff <= 7;
+        const hasRecentRenewal = (Array.isArray(member.membershipHistory) ? member.membershipHistory : []).some((entry) => {
+          const archivedAt = toDateOnly(entry?.archivedAt);
+          if (!archivedAt) return false;
+          const renewalDiff = getDaysDifference(current, archivedAt);
+          return renewalDiff >= 0 && renewalDiff <= 7;
+        });
+        if (!hasRecentStart && !hasRecentRenewal) return acc;
+        acc.push({
+          member,
+          reason: hasRecentRenewal ? "Son 7 Günde Yeniledi" : "Son 7 Günde Başladı"
+        });
+        return acc;
+      }, []);
+    }
+
+    function getAllMembersForBroadcast(members) {
+      return Array.isArray(members) ? members : [];
+    }
+
+    function applyMessageTemplate(template, member, extra = {}) {
+      const text = String(template || "").trim();
+      const safeTemplate = text || defaultExpiringTemplate;
+      const packageList = Array.isArray(member?.packages)
+        ? member.packages
+        : Array.isArray(member?.paketler)
+          ? member.paketler
+          : member?.package
+            ? String(member.package).split(",").map((value) => value.trim()).filter(Boolean)
+            : [];
+      const packageText = packageList.length ? packageList.join(", ") : "-";
+      return safeTemplate
+        .replace(/\[AdSoyad\]/gi, formatMemberName(member.fullName || "Üyemiz"))
+        .replace(/\[Paket\]/gi, packageText)
+        .replace(/\[Telefon\]/gi, String(member.phone || "-"))
+        .replace(/\[KalanGun\]/gi, String(extra.daysLeft ?? "-"))
+        .replace(/\[BitisTarihi\]/gi, formatDate(member.endDate));
+    }
+
+    function openWhatsAppWithText(phone, message) {
+      const normalizedPhone = normalizePhoneForWhatsApp(phone);
+      if (!normalizedPhone) {
+        alert("Geçerli telefon numarası bulunamadı.");
+        return;
+      }
+      const finalMessage = String(message || "").trim();
+      if (!finalMessage) {
+        alert("Mesaj metni boş olamaz.");
+        return;
+      }
+      const encodedMessage = encodeURIComponent(finalMessage);
+      window.open(`https://wa.me/${normalizedPhone}?text=${encodedMessage}`, "_blank");
+    }
+
+    function renderDailyMessages() {
+      if (!dailyMessagesList) return;
+      const entries = getDailyMessageEntries(loadMembers()).sort((a, b) => a.daysLeft - b.daysLeft);
+      if (!entries.length) {
+        dailyMessagesList.innerHTML = '<div class="empty-row">Bugün için mesaj bulunmuyor.</div>';
+        return;
+      }
+
+      dailyMessagesList.innerHTML = entries.map((entry) => `
+        <div class="message-row">
+          <div class="message-member-info">
+            <strong>${formatMemberName(entry.member.fullName || "-")}</strong>
+            <div class="sub">Tel: ${entry.member.phone || "-"}</div>
+          </div>
+          <div class="message-day-badge">${entry.daysLeft} gün kaldı</div>
+        </div>
+      `).join("");
+    }
+
+    function renderAutomaticMessageTable() {
+      if (!autoMessageTableBody) return;
+      const members = loadMembers();
+      const rows = automaticMessageFilter === "expiring"
+        ? getDailyMessageEntries(members).sort((a, b) => a.daysLeft - b.daysLeft)
+        : getRecentRenewedOrStartedMembers(members);
+      if (!rows.length) {
+        autoMessageTableBody.innerHTML = '<tr><td class="empty-row" colspan="4">Bu filtrede üye bulunmuyor.</td></tr>';
+        return;
+      }
+      autoMessageTableBody.innerHTML = rows.map((entry) => `
+        <tr data-member-id="${entry.member.id}">
+          <td><strong>${formatMemberName(entry.member.fullName || "-")}</strong></td>
+          <td>${entry.member.phone || "-"}</td>
+          <td>${automaticMessageFilter === "expiring" ? `${entry.daysLeft} gün kaldı` : entry.reason}</td>
+          <td>
+            <button type="button" class="wa-send-btn" data-action="send-auto-message" data-id="${entry.member.id}">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.49 0 .15 5.35.15 11.92c0 2.1.55 4.15 1.59 5.96L0 24l6.27-1.64a11.9 11.9 0 0 0 5.78 1.48h.01c6.57 0 11.92-5.35 11.92-11.92 0-3.18-1.24-6.17-3.46-8.44Z"/></svg>
+              WhatsApp
+            </button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function renderBroadcastMessageTable() {
+      if (!broadcastMessageTableBody) return;
+      const allMembers = getAllMembersForBroadcast(loadMembers());
+      const filteredMembers = allMembers.filter((member) => {
+        const status = getStatus(member.endDate);
+        const normalizedName = String(member.fullName || "").toLocaleLowerCase("tr-TR");
+        const matchesSearch = !broadcastSearchTerm || normalizedName.includes(broadcastSearchTerm);
+        const matchesStatus = broadcastStatusKey === "all" || status.key === broadcastStatusKey;
+        return matchesSearch && matchesStatus;
+      });
+      if (!filteredMembers.length) {
+        broadcastMessageTableBody.innerHTML = '<tr><td class="empty-row" colspan="4">Filtreye uygun üye bulunmuyor.</td></tr>';
+        return;
+      }
+      broadcastMessageTableBody.innerHTML = filteredMembers.map((member) => `
+        <tr>
+          <td><strong>${formatMemberName(member.fullName || "-")}</strong></td>
+          <td>${member.phone || "-"}</td>
+          <td>${getStatus(member.endDate).text}</td>
+          <td>
+            <button type="button" class="wa-send-btn" data-action="send-broadcast-message" data-id="${member.id}">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.49 0 .15 5.35.15 11.92c0 2.1.55 4.15 1.59 5.96L0 24l6.27-1.64a11.9 11.9 0 0 0 5.78 1.48h.01c6.57 0 11.92-5.35 11.92-11.92 0-3.18-1.24-6.17-3.46-8.44Z"/></svg>
+              WhatsApp
+            </button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function renderCommunicationCenter() {
+      autoMessagesTabBtn?.classList.toggle("active", communicationTab === "automatic");
+      broadcastTabBtn?.classList.toggle("active", communicationTab === "broadcast");
+      autoMessagesPane?.classList.toggle("is-hidden", communicationTab !== "automatic");
+      broadcastPane?.classList.toggle("is-hidden", communicationTab !== "broadcast");
+      autoExpiringFilterBtn?.classList.toggle("active", automaticMessageFilter === "expiring");
+      autoRenewedFilterBtn?.classList.toggle("active", automaticMessageFilter === "renewed");
+      renderAutomaticMessageTable();
+      renderBroadcastMessageTable();
+    }
+
+    function getStatus(endDate) {
+      const today = new Date();
+      const current = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      const finishDate = new Date(endDate);
+      const finish = new Date(finishDate.getFullYear(), finishDate.getMonth(), finishDate.getDate());
+      const dayDiff = getDaysDifference(finish, current);
+
+      if (dayDiff < 0) {
+        return { text: "SÜRESİ DOLDU", className: "expired-status", key: "expired" };
+      }
+
+      if (dayDiff <= 7) {
+        return { text: "YENİLEME BEKLİYOR", className: "pending-status", key: "pending" };
+      }
+
+      if (finish >= current) {
+        return { text: "AKTİF", className: "active-status", key: "active" };
+      }
+      return { text: "SÜRESİ DOLDU", className: "expired-status", key: "expired" };
+    }
+
+    function updateDashboardStats() {
+      const members = loadMembers();
+      let activeCount = 0;
+      let expiredCount = 0;
+      let pendingCount = 0;
+
+      members.forEach((member) => {
+        const status = getStatus(member.endDate);
+        if (status.key === "active") activeCount += 1;
+        if (status.key === "expired") expiredCount += 1;
+        if (status.key === "pending") pendingCount += 1;
+      });
+
+      statTotalMembers.textContent = String(members.length);
+      statActiveMembers.textContent = String(activeCount);
+      statExpiredMembers.textContent = String(expiredCount);
+      statPendingMembers.textContent = String(pendingCount);
+    }
+
+    function createMemberId() {
+      const number = String(Math.floor(1000 + Math.random() * 9000));
+      return "JW-" + number;
+    }
+
+    function ensureMemberIds() {
+      const members = loadMembers();
+      let changed = false;
+
+      const normalized = members.map((member) => {
+        const normalizedPackages = Array.isArray(member.packages)
+          ? member.packages
+          : member.package
+            ? String(member.package).split(",").map((value) => value.trim()).filter(Boolean)
+            : [];
+        const planPriceMap = getPlanPriceMap();
+        const totalPrice = normalizedPackages.reduce((sum, planName) => sum + (planPriceMap[planName] || 0), 0);
+        if (member && member.id) {
+          if (!member.packages || typeof member.totalPackagePrice !== "number") {
+            changed = true;
+            return { ...member, packages: normalizedPackages, totalPackagePrice: totalPrice };
+          }
+          return member;
+        }
+        changed = true;
+        return {
+          ...member,
+          id: createMemberId(),
+          packages: normalizedPackages,
+          totalPackagePrice: totalPrice
+        };
+      });
+
+      if (changed) {
+        saveMembers(normalized);
+      }
+    }
+
+    function applyFilters(members) {
+      return members.filter((member) => {
+        const status = getStatus(member.endDate);
+        const normalizedSearch = searchTerm.toLowerCase();
+        const numericSearch = searchTerm.replace(/\D/g, "");
+        const matchesName = member.fullName.toLowerCase().includes(normalizedSearch);
+        const matchesPhone = numericSearch ? String(member.phone || "").includes(numericSearch) : false;
+        const matchesSearch = !searchTerm ? true : (matchesName || matchesPhone);
+        const matchesFilter = activeFilter === "all" || status.key === activeFilter;
+        return matchesSearch && matchesFilter;
+      });
+    }
+
+    function renderMembers() {
+      const members = sortMembers(applyFilters(loadMembers()));
+      updateDashboardStats();
+      renderDailyMessages();
+      renderCommunicationCenter();
+
+      if (!members.length) {
+        memberTableBody.innerHTML = '<tr><td class="empty-row" colspan="6">Henüz kayıtlı üye bulunmuyor.</td></tr>';
+        renderMemberManagement();
+        return;
+      }
+
+      memberTableBody.innerHTML = members
+        .map((member) => {
+          const status = getStatus(member.endDate);
+          return `
+            <tr class="member-row" data-member-id="${member.id}">
+              <td>
+                <div class="member">
+                  <div>
+                    <strong>${member.fullName}</strong>
+                    <div class="sub">Tel: ${member.phone}</div>
+                  </div>
+                </div>
+              </td>
+              <td>${Array.isArray(member.packages) ? member.packages.join(", ") : (member.package || "-")}</td>
+              <td>${formatDate(member.startDate)}</td>
+              <td>${formatDate(member.endDate)}</td>
+              <td><span class="badge ${status.className}">${status.text}</span></td>
+              <td>
+                <button class="table-btn detail-view" type="button" data-action="detail" data-id="${member.id}">👁 Detay</button>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+      renderMemberManagement();
+    }
+
+    function renderMemberManagement() {
+      const members = sortMembers(applyFilters(loadMembers()));
+      if (!members.length) {
+        memberManagementTableBody.innerHTML = '<tr><td class="empty-row" colspan="9">Henüz kayıtlı üye bulunmuyor.</td></tr>';
+        return;
+      }
+
+      memberManagementTableBody.innerHTML = members
+        .map((member) => {
+          const status = getStatus(member.endDate);
+          const paymentMethod = String(member.paymentMethod || "Belirtilmedi");
+          const totalPrice = Number(member.totalPackagePrice || 0);
+          return `
+            <tr class="member-row" data-member-id="${member.id}">
+              <td><strong>${member.fullName}</strong></td>
+              <td>${member.phone || "-"}</td>
+              <td>${Array.isArray(member.packages) ? member.packages.join(", ") : (member.package || "-")}</td>
+              <td>${formatDate(member.startDate)}</td>
+              <td>${formatDate(member.endDate)}</td>
+              <td>${formatPrice(totalPrice)}</td>
+              <td>${paymentMethod}</td>
+              <td><span class="badge ${status.className}">${status.text}</span></td>
+              <td>
+                <div class="actions">
+                  <button class="table-btn renew" type="button" data-action="renew" data-id="${member.id}">Yenile</button>
+                  <button class="table-btn edit" type="button" data-action="edit" data-id="${member.id}">Düzenle</button>
+                  <button class="table-btn delete" type="button" data-action="delete" data-id="${member.id}">Sil</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    function calculateMemberDuration(startDate) {
+      const start = new Date(startDate);
+      if (Number.isNaN(start.getTime())) {
+        return { months: 0, days: 0 };
+      }
+      const today = new Date();
+      const totalDays = Math.max(0, getDaysDifference(today, start));
+      return {
+        months: Math.floor(totalDays / 30),
+        days: totalDays % 30
+      };
+    }
+
+    function getMemberPaymentHistory(member) {
+      const archived = (Array.isArray(member.membershipHistory) ? member.membershipHistory : [])
+        .map((entry) => ({
+          date: String(entry?.paymentDate || entry?.archivedAt || "").trim(),
+          amount: Number(entry?.paymentAmount ?? 0),
+          method: String(entry?.paymentMethod || "").trim()
+        }))
+        .filter((payment) => payment.date && Number.isFinite(payment.amount) && payment.amount > 0);
+      const current = [];
+      if (member.startDate && Number(member.totalPackagePrice || 0) > 0) {
+        current.push({
+          date: String(member.startDate),
+          amount: Number(member.totalPackagePrice || 0),
+          method: String(member.paymentMethod || "").trim()
+        });
+      }
+      return [...archived, ...current].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    }
+
+    function openMemberDetail(member) {
+      const packages = Array.isArray(member.packages) ? member.packages : [];
+      const duration = calculateMemberDuration(member.startDate);
+      const paymentHistory = getMemberPaymentHistory(member);
+      const historyList = Array.isArray(member.membershipHistory) ? member.membershipHistory : [];
+      const activePeriod = {
+        label: "Guncel Uyelik",
+        startDate: member.startDate,
+        endDate: member.endDate,
+        packages
+      };
+
+      memberDetailTitle.textContent = member.fullName || "Üye Detayı";
+      memberDetailSubtitle.textContent = `${member.phone || "-"} • ${member.id || "ID Yok"}`;
+      memberDurationInfo.innerHTML = `
+        <div><strong>Devam Süresi:</strong> ${duration.months} ay ${duration.days} gun</div>
+        <div class="history-timeline">
+          ${[...historyList, activePeriod]
+            .map((entry, index) => {
+              const label = entry.label || entry.type || "Eski Uyelik";
+              const entryPackages = Array.isArray(entry.packages) ? entry.packages : [];
+              const isArchived = index < historyList.length;
+              return `
+                <div class="history-item">
+                  ${isArchived ? `<button class="history-delete-btn" type="button" data-action="delete-history" data-history-index="${index}" title="Kaydi sil">✕</button>` : ""}
+                  <div class="title">${label}</div>
+                  <div>${formatDate(entry.startDate)} - ${formatDate(entry.endDate)}</div>
+                  <div>Paketler: ${entryPackages.length ? entryPackages.join(", ") : "-"}</div>
+                </div>
+              `;
+            })
+            .join("")}
+        </div>
+      `;
+      memberPackagesInfo.innerHTML = packages.length
+        ? packages.map((plan) => `<div>• ${plan}</div>`).join("")
+        : "<div>• Kayıtlı paket bulunmuyor.</div>";
+      if (!paymentHistory.length) {
+        memberPaymentHistoryBody.innerHTML = '<tr><td colspan="3" class="empty-row">Kayıt bulunamadı</td></tr>';
+      } else {
+        memberPaymentHistoryBody.innerHTML = paymentHistory
+          .map((payment) => `
+            <tr>
+              <td>${formatDate(payment.date)}</td>
+              <td>${formatPrice(Number(payment.amount || 0))}</td>
+              <td>${payment.method || "-"}</td>
+            </tr>
+          `)
+          .join("");
+      }
+
+      currentDetailMemberId = member.id;
+      memberDetailOverlay.classList.add("open");
+      memberDetailOverlay.setAttribute("aria-hidden", "false");
+    }
+
+    function closeMemberDetail() {
+      memberDetailOverlay.classList.remove("open");
+      memberDetailOverlay.setAttribute("aria-hidden", "true");
+      currentDetailMemberId = null;
+    }
+
+    async function deleteMembershipHistoryEntry(memberId, historyIndex) {
+      const members = loadMembers();
+      const member = members.find((item) => item.id === memberId);
+      if (!member) return;
+      const history = Array.isArray(member.membershipHistory) ? [...member.membershipHistory] : [];
+      if (historyIndex < 0 || historyIndex >= history.length) return;
+      const approved = confirm("Bu eski üyelik kaydını silmek istediğinize emin misiniz?");
+      if (!approved) return;
+      history.splice(historyIndex, 1);
+      const updatedMember = { ...member, membershipHistory: history };
+      try {
+        await upsertMemberInDatabase(updatedMember);
+        await refreshMembersFromDatabase();
+        const refreshedMember = loadMembers().find((item) => item.id === memberId);
+        if (refreshedMember) {
+          openMemberDetail(refreshedMember);
+        } else {
+          closeMemberDetail();
+        }
+      } catch (error) {
+        console.error("Membership history delete error:", error);
+        alert("Gecmis kaydi silinirken bir hata olustu.");
+      }
+    }
+
+    function getMemberPlan(member) {
+      return Array.isArray(member.packages) ? member.packages.join(", ") : (member.package || "");
+    }
+
+    function sortMembers(members) {
+      const direction = sortState.direction === "asc" ? 1 : -1;
+      return [...members].sort((a, b) => {
+        if (sortState.key === "startDate" || sortState.key === "endDate") {
+          const dateA = new Date(a[sortState.key] || "").getTime();
+          const dateB = new Date(b[sortState.key] || "").getTime();
+          return ((Number.isFinite(dateA) ? dateA : 0) - (Number.isFinite(dateB) ? dateB : 0)) * direction;
+        }
+        if (sortState.key === "plan") {
+          return getMemberPlan(a).localeCompare(getMemberPlan(b), "tr") * direction;
+        }
+        if (sortState.key === "totalPackagePrice") {
+          return (Number(a.totalPackagePrice || 0) - Number(b.totalPackagePrice || 0)) * direction;
+        }
+        if (sortState.key === "phone") {
+          return String(a.phone || "").localeCompare(String(b.phone || ""), "tr", { numeric: true }) * direction;
+        }
+        if (sortState.key === "status") {
+          return getStatus(a.endDate).text.localeCompare(getStatus(b.endDate).text, "tr") * direction;
+        }
+        return String(a.fullName || "").localeCompare(String(b.fullName || ""), "tr") * direction;
+      });
+    }
+
+    function refreshSortArrows() {
+      sortableHeaders.forEach((header) => {
+        const existingArrow = header.querySelector(".sort-arrow");
+        if (existingArrow) {
+          existingArrow.remove();
+        }
+        if (header.dataset.sortKey === sortState.key) {
+          const arrow = document.createElement("span");
+          arrow.className = "sort-arrow";
+          arrow.textContent = sortState.direction === "asc" ? "↑" : "↓";
+          header.appendChild(arrow);
+        }
+      });
+    }
+
+    function getSelectedPackages() {
+      const packageInputs = Array.from(document.querySelectorAll('input[name="packages"]'));
+      return packageInputs.filter((item) => item.checked).map((item) => item.value);
+    }
+
+    function setSelectedPackages(values) {
+      const packageInputs = Array.from(document.querySelectorAll('input[name="packages"]'));
+      const set = new Set(values);
+      packageInputs.forEach((item) => {
+        item.checked = set.has(item.value);
+      });
+      refreshPackageLabel();
+      updatePaymentAmountInput();
+    }
+
+    function refreshPackageLabel() {
+      const selected = getSelectedPackages();
+      packageToggle.textContent = selected.length ? selected.join(", ") : "Paket seçin";
+    }
+
+    function calculateSelectedPackagesTotal() {
+      const selectedPackages = getSelectedPackages();
+      const planPriceMap = getPlanPriceMap();
+      return selectedPackages.reduce((sum, planName) => sum + (planPriceMap[planName] || 0), 0);
+    }
+
+    function updatePaymentAmountInput() {
+      paymentAmountInput.value = String(calculateSelectedPackagesTotal());
+    }
+
+    function openModal() {
+      memberModal.classList.add("open");
+      memberModal.setAttribute("aria-hidden", "false");
+      if (!isRenewMode) {
+        memberForm.fullName.readOnly = false;
+        memberForm.phone.readOnly = false;
+      }
+      document.getElementById("fullName").focus();
+    }
+
+    function closeModal() {
+      memberModal.classList.remove("open");
+      memberModal.setAttribute("aria-hidden", "true");
+      memberForm.reset();
+      phoneError.textContent = "";
+      editingMemberId = null;
+      isRenewMode = false;
+      paymentAmountInput.value = "";
+      memberForm.fullName.readOnly = false;
+      memberForm.phone.readOnly = false;
+      setSelectedPackages([]);
+    }
+
+    function openPriceEditModal(planName) {
+      editingPlanName = planName;
+      priceEditModal.classList.add("open");
+      priceEditModal.setAttribute("aria-hidden", "false");
+      document.getElementById("priceEditModalTitle").textContent = `${planName} İçin Yeni Fiyat (TL)`;
+      const currentPlan = plans.find((plan) => plan.name === planName);
+      priceEditInput.value = String(currentPlan ? currentPlan.price : "");
+      priceEditError.textContent = "";
+      priceEditInput.focus();
+      priceEditInput.select();
+    }
+
+    function closePriceEditModal() {
+      priceEditModal.classList.remove("open");
+      priceEditModal.setAttribute("aria-hidden", "true");
+      priceEditForm.reset();
+      priceEditError.textContent = "";
+      editingPlanName = null;
+    }
+
+    function openAddPlanModal() {
+      addPlanModal.classList.add("open");
+      addPlanModal.setAttribute("aria-hidden", "false");
+      addPlanNameError.textContent = "";
+      addPlanPriceError.textContent = "";
+      addPlanNameInput.value = "";
+      addPlanPriceInput.value = "";
+      addPlanNameInput.focus();
+    }
+
+    function closeAddPlanModal() {
+      addPlanModal.classList.remove("open");
+      addPlanModal.setAttribute("aria-hidden", "true");
+      addPlanForm.reset();
+      addPlanNameError.textContent = "";
+      addPlanPriceError.textContent = "";
+    }
+
+    function validatePhone(phoneValue) {
+      return /^0\d{10}$/.test(phoneValue);
+    }
+
+    function setActiveFilter(filterValue) {
+      activeFilter = filterValue;
+      filterButtons.forEach((button) => {
+        button.classList.toggle("active", button.dataset.filter === filterValue);
+      });
+      statCards.forEach((card) => {
+        card.classList.toggle("active", card.dataset.filter === filterValue);
+      });
+      renderMembers();
+    }
+
+    function setActiveView(viewName) {
+      activeView = viewName;
+      const isDashboard = viewName === "dashboard";
+      const isMembers = viewName === "members";
+      const isIletisim = viewName === "iletisim";
+      const shouldShowTopButtons = isDashboard || isMembers;
+      dashboardView.classList.toggle("hidden", !isDashboard);
+      membersView.classList.toggle("hidden", !isMembers);
+      plansView.classList.toggle("hidden", viewName !== "plans");
+      iletisimSection.classList.toggle("hidden", !isIletisim);
+      topSearchWrap.classList.toggle("hidden", !shouldShowTopButtons);
+      if (exportMembersButton) {
+        exportMembersButton.style.display = shouldShowTopButtons ? "" : "none";
+      }
+      if (openMemberModalBtn) {
+        openMemberModalBtn.style.display = shouldShowTopButtons ? "" : "none";
+      }
+      if (isIletisim) {
+        hydrateCommunicationTemplates();
+      }
+      menuViewButtons.forEach((button) => {
+        button.classList.toggle("active", button.dataset.view === viewName);
+      });
+    }
+
+    function formatPrice(value) {
+      return value.toLocaleString("tr-TR") + " TL";
+    }
+
+    function createMembersExcelRows(members) {
+      return members.map((member) => ([
+        member.fullName,
+        member.phone,
+        Array.isArray(member.packages) ? member.packages.join(", ") : "",
+        member.startDate,
+        member.endDate,
+        getStatus(member.endDate).text
+      ]));
+    }
+
+    function getExportDateLabel() {
+      const now = new Date();
+      const day = String(now.getDate()).padStart(2, "0");
+      const month = String(now.getMonth() + 1).padStart(2, "0");
+      const year = String(now.getFullYear());
+      return `${day}-${month}-${year}`;
+    }
+
+    function applyExcelBorders(worksheet, rowCount, columnCount) {
+      for (let rowIndex = 1; rowIndex <= rowCount; rowIndex += 1) {
+        for (let columnIndex = 1; columnIndex <= columnCount; columnIndex += 1) {
+          const cell = worksheet.getRow(rowIndex).getCell(columnIndex);
+          if (cell.value === null || cell.value === undefined || cell.value === "") {
+            continue;
+          }
+          cell.border = {
+            top: { style: "thin", color: { argb: "FF000000" } },
+            left: { style: "thin", color: { argb: "FF000000" } },
+            bottom: { style: "thin", color: { argb: "FF000000" } },
+            right: { style: "thin", color: { argb: "FF000000" } }
+          };
+        }
+      }
+    }
+
+    function renderPlanManagement() {
+      const selectedPlans = Array.from(document.querySelectorAll('input[data-calc-plan]:checked'))
+        .map((item) => item.dataset.calcPlan || "");
+      planCardList.innerHTML = plans
+        .map((plan) => `
+          <article class="plan-card">
+            <h4>${plan.name}</h4>
+            <div class="plan-price-row">
+              <div class="price">${formatPrice(plan.price)}</div>
+              <div class="plan-actions">
+                <button class="plan-edit-btn" type="button" data-edit-plan="${plan.name}">Düzenle</button>
+                <button class="plan-delete-btn" type="button" data-delete-plan="${plan.name}">Sil</button>
+              </div>
+            </div>
+          </article>
+        `)
+        .join("");
+
+      quickCalcOptions.innerHTML = plans
+        .map((plan) => `
+          <label class="multi-option">
+            <input class="quick-calc-checkbox" type="checkbox" data-calc-plan="${plan.name}" value="${plan.price}" ${selectedPlans.includes(plan.name) ? "checked" : ""}>
+            <span>${plan.name}</span>
+            <span style="margin-left:auto;color:#c4b5fd;">${formatPrice(plan.price)}</span>
+          </label>
+        `)
+        .join("");
+      updateQuickCalcTotal();
+    }
+
+    function updateQuickCalcTotal() {
+      const selected = Array.from(document.querySelectorAll('input[data-calc-plan]:checked'));
+      const total = selected.reduce((sum, input) => sum + Number(input.value || 0), 0);
+      quickCalcTotal.textContent = "Toplam: " + formatPrice(total);
+    }
+
+    phoneInput.addEventListener("input", function () {
+      phoneInput.value = phoneInput.value.replace(/\D/g, "").slice(0, 11);
+      if (!phoneInput.value) {
+        phoneError.textContent = "";
+        return;
+      }
+      if (!validatePhone(phoneInput.value)) {
+        phoneError.textContent = "Telefon numarası 0 ile başlamalı ve 11 haneli olmalı.";
+      } else {
+        phoneError.textContent = "";
+      }
+    });
+
+    memberForm.fullName.addEventListener("input", function () {
+      memberForm.fullName.value = memberForm.fullName.value.toLocaleUpperCase("tr-TR");
+    });
+
+    searchMemberInput.addEventListener("keyup", function (event) {
+      searchTerm = event.target.value.trim();
+      renderMembers();
+    });
+
+    packageToggle.addEventListener("click", function () {
+      packageMultiSelect.classList.toggle("open");
+    });
+
+    menuViewButtons.forEach((button) => {
+      button.addEventListener("click", function (event) {
+        event.preventDefault();
+        const viewName = button.dataset.view;
+        if (!viewName) return;
+        setActiveView(viewName);
+      });
+    });
+
+    exportMembersButton?.addEventListener("click", async function () {
+      try {
+        const members = await fetchMembersFromDatabase();
+        const rows = createMembersExcelRows(members);
+        const workbook = new ExcelJS.Workbook();
+        const worksheet = workbook.addWorksheet("Uyeler");
+        const headers = ["Ad Soyad", "Telefon", "Paketler", "Başlangıç", "Bitiş", "Durum"];
+
+        worksheet.addRow(headers);
+        rows.forEach((row) => worksheet.addRow(row));
+
+        const headerRow = worksheet.getRow(1);
+        headerRow.height = 22;
+        headerRow.eachCell((cell) => {
+          cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
+          cell.fill = {
+            type: "pattern",
+            pattern: "solid",
+            fgColor: { argb: "FF00B050" }
+          };
+          cell.alignment = { vertical: "middle", horizontal: "center" };
+        });
+
+        worksheet.columns = [
+          { width: 30 },
+          { width: 18 },
+          { width: 42 },
+          { width: 14 },
+          { width: 14 },
+          { width: 14 }
+        ];
+
+        const totalRows = rows.length + 1;
+        applyExcelBorders(worksheet, totalRows, headers.length);
+
+        const buffer = await workbook.xlsx.writeBuffer();
+        const blob = new Blob([buffer], {
+          type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        });
+        const downloadUrl = URL.createObjectURL(blob);
+        const tempLink = document.createElement("a");
+        tempLink.href = downloadUrl;
+        tempLink.download = `Joya_Women_Uyeler_${getExportDateLabel()}.xlsx`;
+        document.body.appendChild(tempLink);
+        tempLink.click();
+        tempLink.remove();
+        URL.revokeObjectURL(downloadUrl);
+      } catch (error) {
+        console.error("Excel export error:", error);
+        alert("Üye verileri dışa aktarılırken bir hata oluştu.");
+      }
+    });
+
+    logoutButton?.addEventListener("click", async function () {
+      try {
+        await supabaseClient.auth.signOut();
+      } catch (error) {
+        console.error("Supabase signOut error:", error);
+      } finally {
+        window.location.replace("login.html");
+      }
+    });
+
+    filterButtons.forEach((button) => {
+      button.addEventListener("click", function () {
+        setActiveFilter(button.dataset.filter || "all");
+      });
+    });
+
+    statCards.forEach((card) => {
+      card.addEventListener("click", function () {
+        setActiveFilter(card.dataset.filter || "all");
+      });
+    });
+
+    sortableHeaders.forEach((header) => {
+      header.addEventListener("click", function () {
+        const key = header.dataset.sortKey;
+        if (!key) return;
+        if (sortState.key === key) {
+          sortState.direction = sortState.direction === "asc" ? "desc" : "asc";
+        } else {
+          sortState.key = key;
+          sortState.direction = "asc";
+        }
+        refreshSortArrows();
+        renderMembers();
+      });
+    });
+
+    document.addEventListener("click", function (event) {
+      if (!packageMultiSelect.contains(event.target)) {
+        packageMultiSelect.classList.remove("open");
+      }
+    });
+
+    planCardList.addEventListener("click", function (event) {
+      const target = event.target;
+      if (!(target instanceof HTMLElement)) return;
+      const planName = target.dataset.editPlan;
+      const deletePlanName = target.dataset.deletePlan;
+      if (planName) {
+        openPriceEditModal(planName);
+        return;
+      }
+      if (!deletePlanName) return;
+      const approved = confirm(`"${deletePlanName}" planını silmek istediğinize emin misiniz?`);
+      if (!approved) return;
+      plans = plans.filter((plan) => plan.name !== deletePlanName);
+      savePlans();
+      ensureMemberIds();
+      renderPackageOptions();
+      renderPlanManagement();
+      refreshPackageLabel();
+    });
+
+    priceEditInput.addEventListener("input", function () {
+      priceEditInput.value = priceEditInput.value.replace(/\D/g, "");
+      if (priceEditInput.value) {
+        priceEditError.textContent = "";
+      }
+    });
+
+    closePriceEditModalBtn.addEventListener("click", closePriceEditModal);
+    openAddPlanModalBtn.addEventListener("click", openAddPlanModal);
+    closeAddPlanModalBtn.addEventListener("click", closeAddPlanModal);
+
+    priceEditModal.addEventListener("click", function (event) {
+      if (event.target === priceEditModal) {
+        closePriceEditModal();
+      }
+    });
+    addPlanModal.addEventListener("click", function (event) {
+      if (event.target === addPlanModal) {
+        closeAddPlanModal();
+      }
+    });
+
+    priceEditForm.addEventListener("submit", function (event) {
+      event.preventDefault();
+      if (!editingPlanName) return;
+      const nextPrice = Number(priceEditInput.value || 0);
+      if (!Number.isFinite(nextPrice) || nextPrice <= 0) {
+        priceEditError.textContent = "Geçerli bir fiyat giriniz.";
+        return;
+      }
+      plans = plans.map((plan) => (plan.name === editingPlanName ? { ...plan, price: nextPrice } : plan));
+      savePlans();
+      ensureMemberIds();
+      renderPackageOptions();
+      renderPlanManagement();
+      refreshPackageLabel();
+      closePriceEditModal();
+    });
+
+    addPlanPriceInput.addEventListener("input", function () {
+      addPlanPriceInput.value = addPlanPriceInput.value.replace(/\D/g, "");
+      if (addPlanPriceInput.value) addPlanPriceError.textContent = "";
+    });
+
+    addPlanForm.addEventListener("submit", function (event) {
+      event.preventDefault();
+      const planName = addPlanNameInput.value.trim();
+      const planPrice = Number(addPlanPriceInput.value || 0);
+      addPlanNameError.textContent = "";
+      addPlanPriceError.textContent = "";
+
+      if (!planName) {
+        addPlanNameError.textContent = "Plan adı zorunludur.";
+        return;
+      }
+      if (plans.some((plan) => plan.name.toLocaleUpperCase("tr-TR") === planName.toLocaleUpperCase("tr-TR"))) {
+        addPlanNameError.textContent = "Bu plan zaten mevcut.";
+        return;
+      }
+      if (!Number.isFinite(planPrice) || planPrice <= 0) {
+        addPlanPriceError.textContent = "Geçerli bir fiyat giriniz.";
+        return;
+      }
+
+      plans.push({ name: planName, price: planPrice });
+      savePlans();
+      ensureMemberIds();
+      renderPackageOptions();
+      renderPlanManagement();
+      refreshPackageLabel();
+      closeAddPlanModal();
+    });
+
+    async function handleMemberTableActions(event) {
+      const target = event.target;
+      if (!(target instanceof HTMLElement)) return;
+      const action = target.dataset.action;
+      const memberId = target.dataset.id;
+      if (!action || !memberId) return;
+
+      const members = loadMembers();
+      if (action === "delete") {
+        const approved = confirm("Bu üyeyi silmek istediğinize emin misiniz?");
+        if (!approved) return;
+        try {
+          await deleteMemberFromDatabase(memberId);
+          await refreshMembersFromDatabase();
+        } catch (error) {
+          console.error("Supabase delete error:", error);
+          alert("Uye silinirken bir hata olustu.");
+        }
+        return;
+      }
+
+      if (action === "detail") {
+        const member = members.find((item) => item.id === memberId);
+        if (!member) return;
+        openMemberDetail(member);
+        return;
+      }
+
+      if (action === "edit") {
+        const member = members.find((item) => item.id === memberId);
+        if (!member) return;
+        isRenewMode = false;
+        editingMemberId = member.id;
+        memberForm.fullName.value = member.fullName || "";
+        memberForm.phone.value = member.phone || "";
+        startDateInput._flatpickr.setDate(member.startDate || "", true);
+        endDateInput._flatpickr.setDate(member.endDate || "", true);
+        setSelectedPackages(Array.isArray(member.packages) ? member.packages : []);
+        memberForm.paymentMethod.value = member.paymentMethod || "Nakit";
+        memberForm.fullName.readOnly = false;
+        memberForm.phone.readOnly = false;
+        openModal();
+        return;
+      }
+
+      if (action === "renew") {
+        const member = members.find((item) => item.id === memberId);
+        if (!member) return;
+        const historyEntry = {
+          type: "Eski Uyelik",
+          startDate: member.startDate,
+          endDate: member.endDate,
+          packages: Array.isArray(member.packages) ? member.packages : [],
+          paymentAmount: Number(member.totalPackagePrice || 0),
+          paymentMethod: member.paymentMethod || "",
+          paymentDate: member.startDate || "",
+          archivedAt: new Date().toISOString().slice(0, 10)
+        };
+        const updatedMember = {
+          ...member,
+          membershipHistory: [...(Array.isArray(member.membershipHistory) ? member.membershipHistory : []), historyEntry]
+        };
+        try {
+          await upsertMemberInDatabase(updatedMember);
+          await refreshMembersFromDatabase();
+          const freshMember = loadMembers().find((item) => item.id === memberId) || updatedMember;
+          isRenewMode = true;
+          editingMemberId = freshMember.id;
+          memberForm.fullName.value = freshMember.fullName || "";
+          memberForm.phone.value = freshMember.phone || "";
+          memberForm.fullName.readOnly = true;
+          memberForm.phone.readOnly = true;
+          setSelectedPackages([]);
+          memberForm.paymentMethod.value = freshMember.paymentMethod || "Nakit";
+          paymentAmountInput.value = "";
+          startDateInput._flatpickr.clear();
+          endDateInput._flatpickr.clear();
+          openModal();
+        } catch (error) {
+          console.error("Supabase renew error:", error);
+          alert("Yenileme baslatilirken bir hata olustu.");
+        }
+      }
+    }
+
+    memberTableBody.addEventListener("click", handleMemberTableActions);
+    memberManagementTableBody.addEventListener("click", handleMemberTableActions);
+    autoMessagesTabBtn?.addEventListener("click", function () {
+      communicationTab = "automatic";
+      renderCommunicationCenter();
+    });
+    broadcastTabBtn?.addEventListener("click", function () {
+      communicationTab = "broadcast";
+      renderCommunicationCenter();
+    });
+    autoExpiringFilterBtn?.addEventListener("click", function () {
+      automaticMessageFilter = "expiring";
+      renderCommunicationCenter();
+    });
+    autoRenewedFilterBtn?.addEventListener("click", function () {
+      automaticMessageFilter = "renewed";
+      renderCommunicationCenter();
+    });
+    broadcastSearchInput?.addEventListener("input", function () {
+      broadcastSearchTerm = String(broadcastSearchInput.value || "").trim().toLocaleLowerCase("tr-TR");
+      renderBroadcastMessageTable();
+    });
+    broadcastStatusFilter?.addEventListener("change", function () {
+      broadcastStatusKey = String(broadcastStatusFilter.value || "all");
+      renderBroadcastMessageTable();
+    });
+    expiringTemplateInput?.addEventListener("input", saveCommunicationTemplatesToStorage);
+    renewedTemplateInput?.addEventListener("input", saveCommunicationTemplatesToStorage);
+    expiringTemplateInput?.addEventListener("blur", saveCommunicationTemplatesToStorage);
+    renewedTemplateInput?.addEventListener("blur", saveCommunicationTemplatesToStorage);
+    autoMessageTableBody?.addEventListener("click", function (event) {
+      const target = event.target;
+      if (!(target instanceof HTMLElement)) return;
+      const button = target.closest('button[data-action="send-auto-message"]');
+      if (!(button instanceof HTMLElement)) return;
+      const memberId = String(button.dataset.id || "");
+      if (!memberId) return;
+      const sourceRows = automaticMessageFilter === "expiring"
+        ? getDailyMessageEntries(loadMembers())
+        : getRecentRenewedOrStartedMembers(loadMembers());
+      const entry = sourceRows.find((item) => item.member.id === memberId);
+      if (!entry) return;
+      const template = automaticMessageFilter === "expiring"
+        ? String(expiringTemplateInput?.value || "").trim()
+        : String(renewedTemplateInput?.value || "").trim();
+      if (!template) {
+        alert("Mesaj şablonu boş olamaz.");
+        return;
+      }
+      const messageText = applyMessageTemplate(template, entry.member, { daysLeft: entry.daysLeft });
+      openWhatsAppWithText(entry.member.phone, messageText);
+    });
+    broadcastMessageTableBody?.addEventListener("click", function (event) {
+      const target = event.target;
+      if (!(target instanceof HTMLElement)) return;
+      const button = target.closest('button[data-action="send-broadcast-message"]');
+      if (!(button instanceof HTMLElement)) return;
+      const memberId = String(button.dataset.id || "");
+      if (!memberId) return;
+      const messageText = String(broadcastTemplateInput?.value || "").trim();
+      if (!messageText) {
+        alert("Özel mesaj metni boş olamaz.");
+        return;
+      }
+      const member = loadMembers().find((item) => item.id === memberId);
+      if (!member) return;
+      openWhatsAppWithText(member.phone, applyMessageTemplate(messageText, member));
+    });
+
+    function handleMemberRowDetail(event) {
+      const target = event.target;
+      if (!(target instanceof HTMLElement)) return;
+      if (target.closest("button, a, input, select, textarea")) return;
+      const row = target.closest("tr[data-member-id]");
+      if (!(row instanceof HTMLElement)) return;
+      const memberId = row.dataset.memberId;
+      if (!memberId) return;
+      const member = loadMembers().find((item) => item.id === memberId);
+      if (!member) return;
+      openMemberDetail(member);
+    }
+
+    memberTableBody.addEventListener("click", handleMemberRowDetail);
+    memberManagementTableBody.addEventListener("click", handleMemberRowDetail);
+
+    openMemberModalBtn.addEventListener("click", openModal);
+    closeMemberModalBtn.addEventListener("click", closeModal);
+
+    memberModal.addEventListener("click", function (event) {
+      if (event.target === memberModal) {
+        closeModal();
+      }
+    });
+    memberDetailOverlay.addEventListener("click", function (event) {
+      if (event.target === memberDetailOverlay) {
+        closeMemberDetail();
+      }
+    });
+    memberDetailOverlay.addEventListener("click", function (event) {
+      const target = event.target;
+      if (!(target instanceof HTMLElement)) return;
+      const deleteBtn = target.closest('button[data-action="delete-history"]');
+      if (!(deleteBtn instanceof HTMLElement)) return;
+      const index = Number(deleteBtn.dataset.historyIndex || -1);
+      if (!currentDetailMemberId || !Number.isInteger(index)) return;
+      deleteMembershipHistoryEntry(currentDetailMemberId, index);
+    });
+    closeMemberDetailBtn.addEventListener("click", closeMemberDetail);
+
+    memberForm.addEventListener("submit", async function (event) {
+      event.preventDefault();
+
+      const formData = new FormData(memberForm);
+      const selectedPackages = getSelectedPackages();
+      const totalPackagePrice = calculateSelectedPackagesTotal();
+      const members = loadMembers();
+      const existingMember = editingMemberId ? members.find((item) => item.id === editingMemberId) : null;
+      const newMember = {
+        id: editingMemberId || createMemberId(),
+        fullName: String(formData.get("fullName") || "").trim(),
+        phone: String(formData.get("phone") || "").replace(/\D/g, "").trim(),
+        packages: selectedPackages,
+        totalPackagePrice,
+        paymentMethod: String(formData.get("paymentMethod") || "").trim(),
+        membershipHistory: Array.isArray(existingMember?.membershipHistory) ? existingMember.membershipHistory : [],
+        startDate: String(formData.get("startDate") || "").trim(),
+        endDate: String(formData.get("endDate") || "").trim(),
+      };
+
+      if (!newMember.fullName || !newMember.phone || !newMember.packages.length || !newMember.paymentMethod || !newMember.startDate || !newMember.endDate || totalPackagePrice <= 0) {
+        return;
+      }
+
+      if (!validatePhone(newMember.phone)) {
+        phoneError.textContent = "Telefon numarası 0 ile başlamalı ve 11 haneli olmalı.";
+        return;
+      }
+
+      const start = new Date(newMember.startDate);
+      const end = new Date(newMember.endDate);
+      if (start > end) {
+        alert("Başlangıç tarihi bitişten sonra olamaz");
+        return;
+      }
+
+      const exists = members.some((member) =>
+        member.id !== editingMemberId
+        && String(member.fullName || "").trim().toLocaleUpperCase("tr-TR") === newMember.fullName.toLocaleUpperCase("tr-TR")
+        && String(member.phone || "").replace(/\D/g, "") === newMember.phone
+      );
+      if (exists) {
+        alert("Bu üye sistemde kayıtlı");
+        return;
+      }
+      try {
+        await upsertMemberInDatabase(newMember);
+        await refreshMembersFromDatabase();
+        closeModal();
+      } catch (error) {
+        console.error("Supabase upsert error:", error);
+        alert("Uye kaydedilirken bir hata olustu.");
+      }
+    });
+
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && memberModal.classList.contains("open")) {
+        closeModal();
+        return;
+      }
+      if (event.key === "Escape" && priceEditModal.classList.contains("open")) {
+        closePriceEditModal();
+        return;
+      }
+      if (event.key === "Escape" && addPlanModal.classList.contains("open")) {
+        closeAddPlanModal();
+        return;
+      }
+      if (event.key === "Escape" && memberDetailOverlay.classList.contains("open")) {
+        closeMemberDetail();
+      }
+    });
+
+    flatpickr.localize(flatpickr.l10ns.tr);
+    flatpickr(startDateInput, {
+      dateFormat: "Y-m-d",
+      disableMobile: true,
+      allowInput: false
+    });
+    flatpickr(endDateInput, {
+      dateFormat: "Y-m-d",
+      disableMobile: true,
+      allowInput: false
+    });
+
+    renderPackageOptions();
+    ensureMemberIds();
+    renderPlanManagement();
+    document.addEventListener("change", function (event) {
+      const target = event.target;
+      if (!(target instanceof HTMLInputElement)) return;
+      if (target.matches('input[name="packages"]')) {
+        refreshPackageLabel();
+        updatePaymentAmountInput();
+        return;
+      }
+      if (!target.matches('input[data-calc-plan]')) return;
+      updateQuickCalcTotal();
+    });
+    updateQuickCalcTotal();
+    setActiveView(activeView);
+    refreshSortArrows();
+    renderMembers();
+    refreshMembersFromDatabase();
+  </script>
+</body>
+</html>
